@@ -281,6 +281,53 @@ const MCO_ADMIN_TASK_KEYS = new Set([
   'mco_highmark', 'mco_uhc', 'mco_aetna', 'mco_hpplans',
 ])
 
+const MCO_CONTRACT_REVIEW_TIPS = [
+  {
+    heading: 'Your identifiers',
+    items: [
+      'Your individual NPI is listed correctly (10-digit number from NPPES)',
+      "Your agency's billing NPI is listed if billing under an agency",
+      'Your CAQH ProView ID matches what you submitted in the application',
+      "Tax ID (SSN or EIN) matches what's on your W-9",
+    ],
+  },
+  {
+    heading: 'Service codes and rates',
+    items: [
+      'T1032 with modifier U7 is listed for prenatal visits ($100.00 per visit)',
+      'T1032 with modifier U8 is listed for postnatal visits ($100.00 per visit)',
+      'T1033 is listed for labor support ($1,000.00 per episode)',
+      'T1032 with modifier U9 is listed for crisis/bereavement support ($175.00 per visit)',
+      'Rates match the current PA Medicaid doula reimbursement schedule — do not accept lower rates without escalating',
+    ],
+  },
+  {
+    heading: 'Service area',
+    items: [
+      'Your service counties are listed and match the counties where your clients live',
+      'No geographic restrictions that would exclude counties you serve',
+    ],
+  },
+  {
+    heading: 'Key contract terms',
+    items: [
+      'Effective date is correct — matches when you expect to start billing',
+      'Timely filing limit for claims (look for 90, 180, or 365 days from service date)',
+      'Re-credentialing cycle — typically every 2–3 years; note the date to calendar',
+      'Termination notice period — typically 30–90 days; either party provision',
+      'No exclusivity clause prohibiting you from contracting with other MCOs simultaneously',
+      'Prior authorization (PA) requirements for doula services — note if PA is required before each visit',
+    ],
+  },
+  {
+    heading: 'Claims submission',
+    items: [
+      "Confirm the claims submission method matches your MCO's channel (Availity or manual portal)",
+      'Portal or EDI payer ID in the contract matches your Settings → MCO Contracts setup',
+    ],
+  },
+]
+
 // PROMISe task keys — admin portal instructions, not provider-facing.
 // Show a short provider-friendly summary instead of the full admin guide text.
 const PROMISE_ADMIN_TASK_KEYS: Record<string, string> = {
@@ -299,6 +346,7 @@ export default function EnrollmentStatusPage() {
   const [services, setServices] = useState<EnrollmentServiceDetail[]>([])
   const [loading, setLoading] = useState(true)
   const [activeStage, setActiveStage] = useState<string>('pcb')
+  const [mcoContractTipsOpen, setMcoContractTipsOpen] = useState(false)
   const [uploadingTask, setUploadingTask] = useState<{ serviceId: string; taskId: string } | null>(null)
   const [openingDoc, setOpeningDoc] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -981,6 +1029,46 @@ Please output the completed, formatted resume inside a single, pristine Markdown
                   <span className="text-xs text-gray-500">PROMISe™ ID: {String(activeDetail.service.intake_data!.promise_id)}</span>
                 )}
               </div>
+
+              {/* MCO contract review checklist */}
+              {activeStage === 'mco_contracting' && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50">
+                  <button
+                    type="button"
+                    onClick={() => setMcoContractTipsOpen((o) => !o)}
+                    className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-medium text-amber-800"
+                  >
+                    <span>Contract Review Checklist — what to look for before you sign</span>
+                    <svg
+                      className={`h-4 w-4 text-amber-500 transition-transform ${mcoContractTipsOpen ? 'rotate-180' : ''}`}
+                      fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  {mcoContractTipsOpen && (
+                    <div className="border-t border-amber-200 px-4 py-3 space-y-4">
+                      <p className="text-xs text-amber-700">
+                        When you receive a contract from an MCO, review these items before signing.
+                        Contact your DoulaShield billing admin if anything looks incorrect.
+                      </p>
+                      {MCO_CONTRACT_REVIEW_TIPS.map((section) => (
+                        <div key={section.heading}>
+                          <p className="text-xs font-semibold text-amber-800 mb-1">{section.heading}</p>
+                          <ul className="space-y-1">
+                            {section.items.map((item) => (
+                              <li key={item} className="flex items-start gap-2 text-xs text-amber-900">
+                                <span className="mt-0.5 text-amber-400">•</span>
+                                {item}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Tasks */}
               <div className="space-y-3">

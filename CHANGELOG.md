@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.71.2] — 2026-11-15
+
+### Added
+- **MCO Contract Review Checklist in Enrollment Status — Stage 3**: A collapsible reference card now appears at the top of the MCO Contracting tab. When a doula receives a contract from an MCO, they can expand it to see what to verify before signing: NPI and billing NPI, service codes and PA Medicaid rates (T1032/T1033), service counties, timely filing limits, re-credentialing cycle, termination notice period, exclusivity clauses, prior authorization requirements, and claims submission channel.
+
+---
+
 ## [1.71.1] — 2026-11-06
 
 ### Changed
