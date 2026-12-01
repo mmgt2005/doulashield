@@ -32,6 +32,12 @@ from app.api.v1.webhooks_cal import router as webhooks_cal_router
 from app.api.v1.gmail import router as gmail_router
 from app.api.v1.schedule import router as schedule_router
 from app.api.v1.push import router as push_router
+from app.api.v1.oauth import router as oauth_router
+from app.api.v1.agreements import router as agreements_router
+from app.api.v1.sign import router as sign_router
+from app.api.v1.integrations.referrals import router as nh_referrals_router
+from app.api.v1.integrations.profile import router as nh_profile_router
+from app.api.v1.integrations.codes import router as nh_codes_router
 
 api_router = APIRouter()
 
@@ -67,3 +73,9 @@ api_router.include_router(webhooks_cal_router)
 api_router.include_router(gmail_router)
 api_router.include_router(schedule_router)
 api_router.include_router(push_router)
+api_router.include_router(oauth_router)
+api_router.include_router(agreements_router)
+api_router.include_router(sign_router)
+api_router.include_router(nh_referrals_router, prefix="/integrations/nh")
+api_router.include_router(nh_profile_router, prefix="/integrations/nh")
+api_router.include_router(nh_codes_router, prefix="/integrations/nh")

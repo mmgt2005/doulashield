@@ -621,6 +621,16 @@ async def _run_push_visit_reminders() -> None:
         await notify_visit_reminders(db)
 
 
+_webhook_logger = logging.getLogger("doulashield.webhook_retry")
+
+
+async def _run_webhook_retry_job() -> None:
+    from app.dependencies import _AsyncSession
+    from app.services.webhook_dispatcher import run_webhook_retry_job
+    async with _AsyncSession() as db:
+        await run_webhook_retry_job(db)
+
+
 async def _run_push_soap_note_reminder() -> None:
     from app.dependencies import _AsyncSession
     from app.services.push_service import notify_soap_note_reminder
@@ -794,13 +804,22 @@ async def _lifespan(app: FastAPI):
         replace_existing=True,
         misfire_grace_time=300,
     )
+    scheduler.add_job(
+        _run_webhook_retry_job,
+        trigger="interval",
+        minutes=5,
+        id="webhook_retry_job",
+        replace_existing=True,
+        misfire_grace_time=120,
+    )
     scheduler.start()
     _sync_logger.info(
         "APScheduler started — remittance sync 07:00, CAQH 07:30, PROMISe 07:45, "
         "PCB 07:55, Liability 08:00, MA589 08:05, filing deadline 08:15, "
         "push CAQH 08:20, push filing 08:25, push prior-auth 08:30, "
         "push stale-claims 08:35, push stale-leads 08:40, "
-        "push SOAP 09:00, push MA91 09:15 UTC; visit reminders every 15 min"
+        "push SOAP 09:00, push MA91 09:15 UTC; visit reminders every 15 min; "
+        "webhook retry every 5 min"
     )
     try:
         yield

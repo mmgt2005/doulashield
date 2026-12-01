@@ -84,6 +84,9 @@ class Settings(BaseSettings):
     VAPID_PUBLIC_KEY: str = ""    # base64url-encoded uncompressed EC public key sent to browsers
     VAPID_CLAIMS_EMAIL: str = "mailto:noreply@doulashield.com"
 
+    # Service agreements
+    AGREEMENT_BASE_TEXT_VERSION: str = "v1"
+
     # Internal ops
     INTERNAL_SECRET: str = ""  # required for POST /internal/trigger-remittance-sync
 

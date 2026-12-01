@@ -1,0 +1,572 @@
+from __future__ import annotations
+
+import hashlib
+import re
+import secrets
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Optional
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.agreement_event import AgreementEvent
+from app.models.agreement_signature import AgreementSignature
+from app.models.agreement_signing_token import AgreementSigningToken
+from app.models.agreement_template import AgreementTemplate
+from app.models.client_agreement import ClientAgreement
+from app.models.nh_referral import NHReferral
+from app.models.patient import Patient
+from app.schemas.agreement import (
+    AgreementTemplateCreate,
+    ClientAgreementRead,
+    ReadinessCheck,
+    ReadinessMissingField,
+    SigningPageResponse,
+    SigningSessionRequest,
+    SigningSessionResponse,
+)
+
+
+_TEMPLATE_DIR = Path(__file__).parent.parent / "agreement_text"
+
+
+def _load_base_text(version: str = "v1") -> str:
+    path = _TEMPLATE_DIR / f"agreement_base_{version}.md"
+    if path.exists():
+        return path.read_text()
+    return ""
+
+
+def _render_html(merged: dict, base_text: str, sections: list[str]) -> str:
+    text = base_text
+
+    # Strip conditional blocks not in sections
+    for block in re.findall(r"\[(\w+)\].*?\[/\1\]", text, re.DOTALL):
+        pattern = rf"\[{block}\](.*?)\[/{block}\]"
+        if block in sections:
+            text = re.sub(pattern, r"\1", text, flags=re.DOTALL)
+        else:
+            text = re.sub(pattern, "", text, flags=re.DOTALL)
+
+    # Replace {{field}} placeholders
+    for key, val in merged.items():
+        text = text.replace("{{" + key + "}}", str(val) if val is not None else "")
+
+    # Convert basic markdown to HTML
+    lines = text.split("\n")
+    html_lines = []
+    for line in lines:
+        line = line.strip()
+        if line.startswith("# "):
+            html_lines.append(f"<h1>{line[2:]}</h1>")
+        elif line.startswith("## "):
+            html_lines.append(f"<h2>{line[3:]}</h2>")
+        elif line.startswith("### "):
+            html_lines.append(f"<h3>{line[4:]}</h3>")
+        elif line.startswith("---"):
+            html_lines.append("<hr>")
+        elif line.startswith("**") and line.endswith("**"):
+            html_lines.append(f"<strong>{line[2:-2]}</strong>")
+        elif line == "":
+            html_lines.append("<br>")
+        else:
+            html_lines.append(f"<p>{line}</p>")
+
+    return "\n".join(html_lines)
+
+
+async def get_latest_template(db: AsyncSession, provider_id: uuid.UUID) -> Optional[AgreementTemplate]:
+    result = await db.execute(
+        select(AgreementTemplate)
+        .where(AgreementTemplate.provider_id == provider_id, AgreementTemplate.is_active.is_(True))
+        .order_by(AgreementTemplate.created_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
+async def save_template(
+    db: AsyncSession,
+    provider_id: uuid.UUID,
+    body: AgreementTemplateCreate,
+) -> AgreementTemplate:
+    # Deactivate existing templates
+    existing = await db.execute(
+        select(AgreementTemplate).where(
+            AgreementTemplate.provider_id == provider_id,
+            AgreementTemplate.is_active.is_(True),
+        )
+    )
+    for tmpl in existing.scalars().all():
+        tmpl.is_active = False
+
+    template = AgreementTemplate(
+        provider_id=provider_id,
+        is_active=True,
+        **body.model_dump(exclude_none=True),
+    )
+    db.add(template)
+    await db.commit()
+    await db.refresh(template)
+    return template
+
+
+async def check_readiness(
+    db: AsyncSession,
+    provider_id: uuid.UUID,
+    patient_id: uuid.UUID,
+) -> ReadinessCheck:
+    missing: list[ReadinessMissingField] = []
+
+    template = await get_latest_template(db, provider_id)
+    if not template:
+        missing.append(
+            ReadinessMissingField(
+                field="agreement_template",
+                label="Service Agreement Template",
+                where_to_fix="Settings → Service Agreement",
+            )
+        )
+
+    patient_result = await db.execute(select(Patient).where(Patient.id == patient_id))
+    patient = patient_result.scalar_one_or_none()
+
+    if patient:
+        if not patient.email:
+            missing.append(
+                ReadinessMissingField(
+                    field="client_email",
+                    label="Client email address",
+                    where_to_fix="Client profile",
+                )
+            )
+    else:
+        missing.append(
+            ReadinessMissingField(
+                field="client",
+                label="Client record",
+                where_to_fix="Client profile",
+            )
+        )
+
+    return ReadinessCheck(ready=len(missing) == 0, missing=missing)
+
+
+async def generate_agreement(
+    db: AsyncSession,
+    provider_id: uuid.UUID,
+    patient_id: uuid.UUID,
+    nh_referral_id: Optional[str] = None,
+    payment_type: str = "medicaid",
+    covered_services: Optional[list[str]] = None,
+    merged_overrides: Optional[dict] = None,
+) -> ClientAgreement:
+    template = await get_latest_template(db, provider_id)
+    if not template:
+        raise HTTPException(status_code=400, detail="No active agreement template found")
+
+    patient_result = await db.execute(select(Patient).where(Patient.id == patient_id))
+    patient = patient_result.scalar_one_or_none()
+    if not patient:
+        raise HTTPException(status_code=404, detail="Patient not found")
+
+    merged: dict = {}
+    if template:
+        for col in AgreementTemplate.__table__.columns:
+            val = getattr(template, col.name, None)
+            if val is not None and col.name not in ("id", "provider_id", "created_at", "updated_at", "is_active", "services", "payment_methods"):
+                merged[col.name] = val
+
+    if merged_overrides:
+        merged.update(merged_overrides)
+
+    sections = []
+    if payment_type == "medicaid":
+        sections.append("Medicaid")
+    else:
+        sections.append("Private pay")
+    if template and template.includes_labor_support:
+        sections.append("labor_support")
+    if template and template.includes_insurance:
+        sections.append("insurance")
+
+    base_text = _load_base_text()
+    rendered_html = _render_html(merged, base_text, sections)
+
+    doc_hash = hashlib.sha256(rendered_html.encode()).hexdigest()
+
+    agreement = ClientAgreement(
+        patient_id=patient_id,
+        provider_id=provider_id,
+        nh_referral_id=nh_referral_id,
+        payment_type=payment_type,
+        covered_services=covered_services or [],
+        merged_fields=merged,
+        status="draft",
+        rendered_html=rendered_html,
+        document_sha256=doc_hash,
+    )
+    db.add(agreement)
+
+    _record_event(db, agreement_id=None, actor="system", from_status=None, to_status="draft")
+    db.add(
+        AgreementEvent(
+            actor="system",
+            from_status=None,
+            to_status="draft",
+        )
+    )
+
+    await db.commit()
+    await db.refresh(agreement)
+
+    # Fix event FK after flush
+    event_result = await db.execute(
+        select(AgreementEvent)
+        .where(AgreementEvent.client_agreement_id.is_(None))
+        .order_by(AgreementEvent.created_at.desc())
+        .limit(1)
+    )
+    orphan_event = event_result.scalar_one_or_none()
+    if orphan_event:
+        orphan_event.client_agreement_id = agreement.id
+        await db.commit()
+
+    return agreement
+
+
+def _record_event(
+    db: AsyncSession,
+    agreement_id: Optional[uuid.UUID],
+    actor: str,
+    from_status: Optional[str],
+    to_status: str,
+    ip: Optional[str] = None,
+    user_agent: Optional[str] = None,
+) -> AgreementEvent:
+    event = AgreementEvent(
+        client_agreement_id=agreement_id,
+        actor=actor,
+        from_status=from_status,
+        to_status=to_status,
+        ip_address=ip,
+        user_agent=user_agent,
+    )
+    db.add(event)
+    return event
+
+
+async def sign_as_doula(
+    db: AsyncSession,
+    agreement_id: uuid.UUID,
+    provider_id: uuid.UUID,
+    typed_name: str,
+    ip: Optional[str] = None,
+    user_agent: Optional[str] = None,
+) -> ClientAgreement:
+    result = await db.execute(
+        select(ClientAgreement).where(
+            ClientAgreement.id == agreement_id,
+            ClientAgreement.provider_id == provider_id,
+        )
+    )
+    agreement = result.scalar_one_or_none()
+    if not agreement:
+        raise HTTPException(status_code=404, detail="Agreement not found")
+    if agreement.status not in ("draft", "sent"):
+        raise HTTPException(status_code=400, detail=f"Cannot sign in status {agreement.status}")
+
+    # Check for existing doula signature
+    sig_result = await db.execute(
+        select(AgreementSignature).where(
+            AgreementSignature.client_agreement_id == agreement_id,
+            AgreementSignature.signer == "doula",
+        )
+    )
+    if sig_result.scalar_one_or_none():
+        raise HTTPException(status_code=409, detail="Doula has already signed")
+
+    sig = AgreementSignature(
+        client_agreement_id=agreement_id,
+        signer="doula",
+        typed_name=typed_name,
+        signed_at=datetime.now(timezone.utc),
+        ip_address=ip,
+        user_agent=user_agent,
+    )
+    db.add(sig)
+
+    old_status = agreement.status
+    agreement.status = "doula_signed"
+    _record_event(db, agreement_id, "doula", old_status, "doula_signed", ip, user_agent)
+
+    await db.commit()
+    await db.refresh(agreement)
+    return agreement
+
+
+async def send_signing_link(
+    db: AsyncSession,
+    agreement_id: uuid.UUID,
+    provider_id: uuid.UUID,
+    return_url: Optional[str] = None,
+) -> str:
+    result = await db.execute(
+        select(ClientAgreement).where(
+            ClientAgreement.id == agreement_id,
+            ClientAgreement.provider_id == provider_id,
+        )
+    )
+    agreement = result.scalar_one_or_none()
+    if not agreement:
+        raise HTTPException(status_code=404, detail="Agreement not found")
+
+    raw_token = secrets.token_urlsafe(64)
+    token_obj = AgreementSigningToken(
+        token=raw_token,
+        client_agreement_id=agreement_id,
+        token_type="link",
+        expires_at=datetime.now(timezone.utc) + timedelta(days=7),
+        return_url=return_url,
+    )
+    db.add(token_obj)
+
+    old_status = agreement.status
+    agreement.status = "sent"
+    _record_event(db, agreement_id, "system", old_status, "sent")
+
+    await db.commit()
+    return raw_token
+
+
+async def create_signing_session(
+    db: AsyncSession,
+    req: SigningSessionRequest,
+) -> SigningSessionResponse:
+    """Create a short-lived OTP session for NurturHer redirect flow."""
+    result = await db.execute(
+        select(AgreementSigningToken).where(
+            AgreementSigningToken.token == req.link_token,
+            AgreementSigningToken.token_type == "link",
+            AgreementSigningToken.used_at.is_(None),
+        )
+    )
+    link_token = result.scalar_one_or_none()
+    if not link_token or link_token.expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Invalid or expired link token")
+
+    otp_code = str(secrets.randbelow(900000) + 100000)
+    otp_hash = hashlib.sha256(otp_code.encode()).hexdigest()
+
+    session_token_raw = secrets.token_urlsafe(32)
+    session_token = AgreementSigningToken(
+        token=session_token_raw,
+        client_agreement_id=link_token.client_agreement_id,
+        token_type="session",
+        expires_at=datetime.now(timezone.utc) + timedelta(minutes=30),
+        otp_code_hash=otp_hash,
+        return_url=link_token.return_url,
+    )
+    db.add(session_token)
+    await db.commit()
+
+    return SigningSessionResponse(session_token=session_token_raw, otp_code=otp_code)
+
+
+async def verify_otp(
+    db: AsyncSession,
+    session_token_raw: str,
+    otp_code: str,
+) -> AgreementSigningToken:
+    result = await db.execute(
+        select(AgreementSigningToken).where(
+            AgreementSigningToken.token == session_token_raw,
+            AgreementSigningToken.token_type == "session",
+            AgreementSigningToken.used_at.is_(None),
+        )
+    )
+    token = result.scalar_one_or_none()
+    if not token or token.expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Invalid or expired session token")
+
+    if token.otp_verified_at is not None:
+        return token
+
+    expected_hash = hashlib.sha256(otp_code.encode()).hexdigest()
+    if expected_hash != token.otp_code_hash:
+        raise HTTPException(status_code=400, detail="Invalid OTP code")
+
+    token.otp_verified_at = datetime.now(timezone.utc)
+    await db.commit()
+    return token
+
+
+async def get_signing_page(
+    db: AsyncSession,
+    token_raw: str,
+) -> SigningPageResponse:
+    result = await db.execute(
+        select(AgreementSigningToken).where(
+            AgreementSigningToken.token == token_raw,
+            AgreementSigningToken.used_at.is_(None),
+        )
+    )
+    token = result.scalar_one_or_none()
+    if not token or token.expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=404, detail="Signing link not found or expired")
+
+    agreement_result = await db.execute(
+        select(ClientAgreement).where(ClientAgreement.id == token.client_agreement_id)
+    )
+    agreement = agreement_result.scalar_one_or_none()
+    if not agreement:
+        raise HTTPException(status_code=404, detail="Agreement not found")
+
+    requires_otp = token.token_type == "session" and token.otp_verified_at is None
+
+    return SigningPageResponse(
+        agreement_id=str(agreement.id),
+        rendered_html=agreement.rendered_html or "",
+        status=agreement.status,
+        requires_otp=requires_otp,
+        return_url=token.return_url,
+    )
+
+
+async def sign_as_client(
+    db: AsyncSession,
+    token_raw: str,
+    typed_name: str,
+    ip: Optional[str] = None,
+    user_agent: Optional[str] = None,
+) -> ClientAgreement:
+    result = await db.execute(
+        select(AgreementSigningToken).where(
+            AgreementSigningToken.token == token_raw,
+            AgreementSigningToken.used_at.is_(None),
+        )
+    )
+    token = result.scalar_one_or_none()
+    if not token or token.expires_at < datetime.now(timezone.utc):
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+
+    if token.token_type == "session" and token.otp_verified_at is None:
+        raise HTTPException(status_code=403, detail="OTP verification required")
+
+    agreement_result = await db.execute(
+        select(ClientAgreement).where(ClientAgreement.id == token.client_agreement_id)
+    )
+    agreement = agreement_result.scalar_one_or_none()
+    if not agreement:
+        raise HTTPException(status_code=404, detail="Agreement not found")
+
+    sig = AgreementSignature(
+        client_agreement_id=agreement.id,
+        signer="client",
+        typed_name=typed_name,
+        signed_at=datetime.now(timezone.utc),
+        ip_address=ip,
+        user_agent=user_agent,
+    )
+    db.add(sig)
+
+    old_status = agreement.status
+    agreement.status = "fully_signed"
+    _record_event(db, agreement.id, "client", old_status, "fully_signed", ip, user_agent)
+
+    token.used_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(agreement)
+    return agreement
+
+
+async def void_agreement(
+    db: AsyncSession,
+    agreement_id: uuid.UUID,
+    provider_id: uuid.UUID,
+) -> ClientAgreement:
+    result = await db.execute(
+        select(ClientAgreement).where(
+            ClientAgreement.id == agreement_id,
+            ClientAgreement.provider_id == provider_id,
+        )
+    )
+    agreement = result.scalar_one_or_none()
+    if not agreement:
+        raise HTTPException(status_code=404, detail="Agreement not found")
+    if agreement.status == "voided":
+        return agreement
+
+    old_status = agreement.status
+    agreement.status = "voided"
+    _record_event(db, agreement_id, "doula", old_status, "voided")
+    await db.commit()
+    await db.refresh(agreement)
+    return agreement
+
+
+async def amend_agreement(
+    db: AsyncSession,
+    agreement_id: uuid.UUID,
+    provider_id: uuid.UUID,
+    merged_overrides: dict,
+) -> ClientAgreement:
+    result = await db.execute(
+        select(ClientAgreement).where(
+            ClientAgreement.id == agreement_id,
+            ClientAgreement.provider_id == provider_id,
+        )
+    )
+    agreement = result.scalar_one_or_none()
+    if not agreement:
+        raise HTTPException(status_code=404, detail="Agreement not found")
+
+    merged = dict(agreement.merged_fields or {})
+    merged.update(merged_overrides)
+    agreement.merged_fields = merged
+
+    base_text = _load_base_text()
+    sections = []
+    if agreement.payment_type == "medicaid":
+        sections.append("Medicaid")
+    else:
+        sections.append("Private pay")
+
+    rendered_html = _render_html(merged, base_text, sections)
+    agreement.rendered_html = rendered_html
+    agreement.document_sha256 = hashlib.sha256(rendered_html.encode()).hexdigest()
+
+    old_status = agreement.status
+    agreement.status = "amended"
+    _record_event(db, agreement_id, "doula", old_status, "amended")
+
+    await db.commit()
+    await db.refresh(agreement)
+    return agreement
+
+
+async def end_agreement(
+    db: AsyncSession,
+    agreement_id: uuid.UUID,
+    provider_id: uuid.UUID,
+) -> ClientAgreement:
+    result = await db.execute(
+        select(ClientAgreement).where(
+            ClientAgreement.id == agreement_id,
+            ClientAgreement.provider_id == provider_id,
+        )
+    )
+    agreement = result.scalar_one_or_none()
+    if not agreement:
+        raise HTTPException(status_code=404, detail="Agreement not found")
+
+    old_status = agreement.status
+    agreement.status = "ended"
+    _record_event(db, agreement_id, "doula", old_status, "ended")
+
+    await db.commit()
+    await db.refresh(agreement)
+    return agreement
