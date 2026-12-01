@@ -12,6 +12,21 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.73.0] — 2026-12-01
+
+### Added
+- **NurturHer ↔ DoulaShield Integration**: Full OAuth 2.0 / PKCE authorization server so NurturHer can connect on behalf of a doula. Scopes: `referrals:write`, `referrals:read`, `profile:read`.
+- **Referral Intake API** (`POST /api/v1/integrations/nh/referrals`): NurturHer can send new client referrals with idempotency support. A `Patient` record is created automatically and a `DS-C-XXXXXXXX` client ID is returned.
+- **MA 589 Doula Recommendation Tracking**: New fields on the `patients` table (`ma589_status`, `ma589_file`, `ma589_practitioner_name`, `ma589_practitioner_credentials`, `ma589_signed_on`). Medicaid-card upload endpoint extended to accept `document_type: "ma589"` routed to a separate storage path.
+- **Service Agreement System**: Doulas can build an agreement template in Settings. Per-client agreements are generated from the template, rendered to HTML (with conditional Medicaid / private-pay / labor-support blocks), exportable as PDF via reportlab, and tracked through statuses: `draft → doula_signed → sent → fully_signed → voided / ended / amended`.
+- **Public Signing Page** (`GET /api/v1/sign/{token}`): Mobile-first, no-auth page where clients sign electronically. Supports OTP verification for NurturHer redirect links.
+- **Outbound Webhook Dispatcher**: HMAC-SHA256-signed events (`X-DoulaShield-Signature: t={ms},v1={hmac}`) with retry schedule 1→5→15→60→360 min; permanent failure after 48 h. Retry job runs every 5 min via APScheduler.
+- **Agreement Summary API** (`GET /api/v1/integrations/nh/referrals/{id}/agreement-summary`): NurturHer can poll agreement status and key terms.
+- **Code List APIs** (`/integrations/nh/codes/medicaid-plans`, `/service-codes`): 9 PA MCOs and 13 service codes pre-seeded.
+- **14 Alembic migrations** (0069–0082): OAuth tables, `nh_referrals`, `webhook_deliveries`, agreement tables, `medicaid_plans`, `service_codes`, MA 589 patient columns, seed data.
+
+---
+
 ## [1.72.0] — 2026-12-01
 
 ### Added
