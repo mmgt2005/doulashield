@@ -1,0 +1,403 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useParams } from 'next/navigation'
+import Link from 'next/link'
+import axios from 'axios'
+import { getAccessToken } from '@/lib/auth'
+
+interface ReadinessMissing {
+  field: string
+  label: string
+  where_to_fix: string
+}
+
+interface ReadinessCheck {
+  ready: boolean
+  missing: ReadinessMissing[]
+}
+
+interface AgreementEvent {
+  id: string
+  actor: string
+  from_status: string | null
+  to_status: string
+  created_at: string
+}
+
+interface ClientAgreement {
+  id: string
+  status: string
+  payment_type: string
+  start_date: string | null
+  pdf_url: string | null
+  rendered_html: string | null
+  created_at: string
+  updated_at: string
+}
+
+const STATUS_STEPS = ['draft', 'doula_signed', 'sent', 'viewed', 'fully_signed']
+const STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  doula_signed: 'Doula signed',
+  sent: 'Sent to client',
+  viewed: 'Client viewed',
+  fully_signed: 'Fully signed',
+  voided: 'Voided',
+  superseded: 'Superseded',
+  ended: 'Ended',
+}
+
+export default function ClientAgreementPage() {
+  const { clientId } = useParams<{ clientId: string }>()
+  const [readiness, setReadiness] = useState<ReadinessCheck | null>(null)
+  const [agreements, setAgreements] = useState<ClientAgreement[]>([])
+  const [events, setEvents] = useState<AgreementEvent[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [generating, setGenerating] = useState(false)
+  const [generateError, setGenerateError] = useState<string | null>(null)
+
+  // Modal state
+  const [showSignModal, setShowSignModal] = useState(false)
+  const [signName, setSignName] = useState('')
+  const [signAgreed, setSignAgreed] = useState(false)
+  const [signing, setSigning] = useState(false)
+  const [signError, setSignError] = useState<string | null>(null)
+
+  const [showSendModal, setShowSendModal] = useState(false)
+  const [sendChannel, setSendChannel] = useState<'email' | 'sms'>('email')
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
+
+  const headers = { Authorization: `Bearer ${getAccessToken()}` }
+  const base = process.env.NEXT_PUBLIC_API_URL
+
+  const loadData = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const [readinessRes, agreementsRes] = await Promise.all([
+        axios.get<ReadinessCheck>(`${base}/api/v1/agreements/readiness?patient_id=${clientId}`, { headers }),
+        axios.get<ClientAgreement[]>(`${base}/api/v1/patients/${clientId}/agreements`, { headers }),
+      ])
+      setReadiness(readinessRes.data)
+      setAgreements(agreementsRes.data)
+    } catch {
+      setError('Could not load agreement data.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { loadData() }, [clientId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const activeAgreement = agreements.find(a =>
+    !['voided', 'superseded', 'ended'].includes(a.status)
+  ) ?? agreements[0] ?? null
+
+  const handleGenerate = async () => {
+    setGenerating(true)
+    setGenerateError(null)
+    try {
+      await axios.post(`${base}/api/v1/patients/${clientId}/agreement`, {}, { headers })
+      await loadData()
+    } catch (e: unknown) {
+      const msg = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail
+      setGenerateError(msg ?? 'Failed to generate agreement.')
+    } finally {
+      setGenerating(false)
+    }
+  }
+
+  const handleSignAsDoula = async () => {
+    if (!activeAgreement || !signAgreed || !signName.trim()) return
+    setSigning(true)
+    setSignError(null)
+    try {
+      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/sign-as-doula`, { typed_name: signName }, { headers })
+      setShowSignModal(false)
+      setSignName('')
+      setSignAgreed(false)
+      await loadData()
+    } catch {
+      setSignError('Failed to sign. Please try again.')
+    } finally {
+      setSigning(false)
+    }
+  }
+
+  const handleSend = async () => {
+    if (!activeAgreement) return
+    setSending(true)
+    setSendError(null)
+    try {
+      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/send`, { channel: sendChannel }, { headers })
+      setShowSendModal(false)
+      await loadData()
+    } catch {
+      setSendError('Failed to send. Please try again.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleVoid = async () => {
+    if (!activeAgreement || !confirm('Void this agreement?')) return
+    try {
+      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/void`, {}, { headers })
+      await loadData()
+    } catch {
+      alert('Failed to void.')
+    }
+  }
+
+  const handleAmend = async () => {
+    if (!activeAgreement || !confirm('Start an amendment? The current agreement will be marked superseded.')) return
+    try {
+      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/amend`, {}, { headers })
+      await loadData()
+    } catch {
+      alert('Failed to start amendment.')
+    }
+  }
+
+  const handleEnd = async () => {
+    if (!activeAgreement || !confirm('End this agreement?')) return
+    try {
+      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/end`, {}, { headers })
+      await loadData()
+    } catch {
+      alert('Failed to end agreement.')
+    }
+  }
+
+  const handleDownloadPdf = async () => {
+    if (!activeAgreement) return
+    try {
+      const res = await axios.get<{ url: string }>(`${base}/api/v1/agreements/${activeAgreement.id}/pdf`, { headers })
+      window.open(res.data.url, '_blank')
+    } catch {
+      alert('Could not get PDF link.')
+    }
+  }
+
+  if (loading) return <div className="p-6 text-sm text-gray-500">Loading…</div>
+  if (error) return <div className="p-6 text-sm text-red-600">{error}</div>
+
+  const isActive = activeAgreement && !['voided', 'superseded', 'ended'].includes(activeAgreement.status)
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-gray-900">Service Agreement</h2>
+        <Link href={`/clients/${clientId}`} className="text-sm text-blue-600 hover:underline">← Client</Link>
+      </div>
+
+      {/* Readiness check */}
+      {readiness && !readiness.ready && !activeAgreement && (
+        <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 space-y-3">
+          <p className="text-sm font-medium text-amber-800">Complete these before generating an agreement:</p>
+          <ul className="space-y-1">
+            {readiness.missing.map(m => (
+              <li key={m.field} className="text-sm text-amber-700 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" />
+                <Link href={m.where_to_fix} className="underline hover:text-amber-900">{m.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Generate button */}
+      {readiness?.ready && !isActive && (
+        <div>
+          <button
+            onClick={handleGenerate}
+            disabled={generating}
+            className="px-4 py-2 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+          >
+            {generating ? 'Generating…' : 'Generate Agreement'}
+          </button>
+          {generateError && <p className="mt-2 text-sm text-red-600">{generateError}</p>}
+        </div>
+      )}
+
+      {/* Active agreement */}
+      {activeAgreement && (
+        <div className="space-y-5">
+          {/* Status timeline */}
+          {!['voided', 'superseded', 'ended'].includes(activeAgreement.status) && (
+            <div className="bg-white border border-gray-200 rounded-lg p-4">
+              <div className="flex items-center gap-0">
+                {STATUS_STEPS.map((step, i) => {
+                  const stepIdx = STATUS_STEPS.indexOf(activeAgreement.status)
+                  const done = i <= stepIdx
+                  return (
+                    <div key={step} className="flex items-center flex-1">
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium flex-shrink-0 ${done ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-500'}`}>
+                        {done ? '✓' : i + 1}
+                      </div>
+                      <div className="ml-1 mr-1 flex-1">
+                        <p className={`text-xs ${done ? 'text-blue-700 font-medium' : 'text-gray-400'}`}>{STATUS_LABELS[step]}</p>
+                      </div>
+                      {i < STATUS_STEPS.length - 1 && (
+                        <div className={`h-0.5 flex-1 ${done && i < stepIdx ? 'bg-blue-600' : 'bg-gray-200'}`} />
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Status badge for terminal states */}
+          {['voided', 'superseded', 'ended'].includes(activeAgreement.status) && (
+            <div className="inline-flex items-center px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm font-medium">
+              {STATUS_LABELS[activeAgreement.status]}
+            </div>
+          )}
+
+          {/* Action buttons */}
+          <div className="flex flex-wrap gap-3">
+            {activeAgreement.status === 'draft' && (
+              <>
+                <button onClick={() => setShowSignModal(true)} className="px-4 py-2 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
+                  Sign as Doula
+                </button>
+                <button onClick={handleVoid} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50">
+                  Void
+                </button>
+              </>
+            )}
+            {activeAgreement.status === 'doula_signed' && (
+              <button onClick={() => setShowSendModal(true)} className="px-4 py-2 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
+                Send to Client
+              </button>
+            )}
+            {['sent', 'viewed'].includes(activeAgreement.status) && (
+              <button onClick={() => setShowSendModal(true)} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50">
+                Resend Link
+              </button>
+            )}
+            {activeAgreement.status === 'fully_signed' && (
+              <>
+                <button onClick={handleDownloadPdf} className="px-4 py-2 rounded bg-green-600 text-white text-sm font-medium hover:bg-green-700">
+                  Download PDF
+                </button>
+                <button onClick={handleAmend} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50">
+                  Amend
+                </button>
+                <button onClick={handleEnd} className="px-4 py-2 rounded border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50">
+                  End Agreement
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Agreement preview */}
+          {activeAgreement.rendered_html && ['draft', 'doula_signed'].includes(activeAgreement.status) && (
+            <div className="bg-white border border-gray-200 rounded-lg">
+              <div className="px-4 py-3 border-b border-gray-100 text-sm font-medium text-gray-700">Agreement preview</div>
+              <div
+                className="p-4 prose prose-sm max-w-none max-h-96 overflow-y-auto text-sm text-gray-700"
+                dangerouslySetInnerHTML={{ __html: activeAgreement.rendered_html }}
+              />
+            </div>
+          )}
+
+          {/* Event log */}
+          {events.length > 0 && (
+            <div className="bg-white border border-gray-200 rounded-lg p-4">
+              <h3 className="text-sm font-medium text-gray-700 mb-3">Activity</h3>
+              <ul className="space-y-2">
+                {events.map(ev => (
+                  <li key={ev.id} className="text-xs text-gray-500">
+                    <span className="font-medium text-gray-700">{ev.actor}</span> → {STATUS_LABELS[ev.to_status] ?? ev.to_status}
+                    <span className="ml-2">{new Date(ev.created_at).toLocaleString()}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sign as doula modal */}
+      {showSignModal && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm space-y-4">
+            <h3 className="text-base font-semibold text-gray-900">Sign as Doula</h3>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Type your full legal name</label>
+              <input
+                type="text"
+                value={signName}
+                onChange={e => setSignName(e.target.value)}
+                className="mt-1 w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={signAgreed}
+                onChange={e => setSignAgreed(e.target.checked)}
+                className="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span className="text-sm text-gray-700">I have reviewed this agreement and agree to its terms.</span>
+            </label>
+            {signError && <p className="text-sm text-red-600">{signError}</p>}
+            <div className="flex gap-3">
+              <button
+                onClick={handleSignAsDoula}
+                disabled={!signName.trim() || !signAgreed || signing}
+                className="flex-1 px-4 py-2 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+              >
+                {signing ? 'Signing…' : 'Sign'}
+              </button>
+              <button onClick={() => setShowSignModal(false)} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Send modal */}
+      {showSendModal && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm space-y-4">
+            <h3 className="text-base font-semibold text-gray-900">Send signing link to client</h3>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setSendChannel('email')}
+                className={`flex-1 px-3 py-2 rounded border text-sm font-medium ${sendChannel === 'email' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700'}`}
+              >
+                Email
+              </button>
+              <button
+                onClick={() => setSendChannel('sms')}
+                className={`flex-1 px-3 py-2 rounded border text-sm font-medium ${sendChannel === 'sms' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700'}`}
+              >
+                Text (SMS)
+              </button>
+            </div>
+            {sendError && <p className="text-sm text-red-600">{sendError}</p>}
+            <div className="flex gap-3">
+              <button
+                onClick={handleSend}
+                disabled={sending}
+                className="flex-1 px-4 py-2 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+              >
+                {sending ? 'Sending…' : `Send by ${sendChannel === 'email' ? 'email' : 'text'}`}
+              </button>
+              <button onClick={() => setShowSendModal(false)} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
