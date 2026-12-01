@@ -340,7 +340,7 @@ Go to **Admin → Users**, find an admin-role account, and click **Grant Executi
 
 ### Executive Dashboard — `/admin/executive`
 
-The dashboard has five sections. A date-range preset bar at the top (Today / This Week / This Month / This Year / All Time) filters the claims, visits, and leads sections. SaaS KPIs and cohort data are always all-time.
+The dashboard has six sections. A date-range preset bar at the top (Today / This Week / This Month / This Year / All Time) filters the claims, visits, and leads sections. SaaS KPIs and cohort data are always all-time.
 
 **Platform Health**
 
@@ -349,6 +349,17 @@ Tiles showing: total active providers, active subscriptions, estimated MRR (indi
 Below the tiles: three First-Claim Latency tiles (avg days from account creation to first submitted claim, median days, and count of active providers who have never submitted a claim) — a high "never billed" count indicates onboarding friction worth addressing.
 
 A **Provider Cohort Retention** table shows the last 12 monthly signup cohorts — how many providers from each month are still actively logging in (within 30 days). A declining retention percentage across cohorts is the early churn signal to watch.
+
+**Active Subscription Revenue**
+
+Four summary tiles: estimated MRR (computed from active seat counts × known rates), total active subscriptions across both channels, total active agency seats, and number of agencies with the Enrollment Tier enabled.
+
+Below the tiles, two side-by-side breakdown cards show subscription status for each channel:
+
+- **Individual Providers** — count of active, trialing, past-due, and canceled individual subscriptions.
+- **Agencies** — same status breakdown plus the total seat count across all active/trialing agency subscriptions.
+
+A note below the section confirms that MRR is estimated from DB seat counts and the configured per-seat rates, not pulled live from Stripe. Set `INDIVIDUAL_MONTHLY_PRICE_CENTS` and `ENROLLMENT_TIER_MONTHLY_PRICE_CENTS` in Railway to enable the individual and tier components of the estimate; until set, those components show $0. Stripe remains the authoritative source of billing amounts.
 
 **Lead Funnel**
 
