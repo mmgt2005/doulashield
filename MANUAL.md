@@ -816,3 +816,69 @@ Pennsylvania divides HealthChoices into four geographic zones. Select yours in *
 | **Northeast/Northwest** | Cameron, Clarion, Clearfield, Crawford, Elk, Erie, Forest, Jefferson, McKean, Mercer, Potter, Venango, Warren |
 
 If you are unsure which zone covers your counties, contact your Medicaid managed care coordinator or refer to the PA Department of Human Services HealthChoices documentation.
+
+---
+
+## Service Agreements
+
+DoulaShield can generate, send, and store signed doula service agreements for each client.
+
+### Setting Up Your Agreement Template
+
+1. Go to **Settings → Service Agreement**.
+2. Fill in your standard terms: services offered, prenatal/postpartum visit counts, on-call window, contact hours, response time, payment schedule, refund terms, backup doula details, etc.
+3. For Medicaid clients the template inserts the client's MCO plan and covered services automatically. For private-pay clients, enter your fee schedule and accepted payment methods.
+4. Click **Save template**. Your template becomes the basis for every new agreement until you update it.
+
+### Generating an Agreement for a Client
+
+1. Open the client's profile and click **New Agreement**.
+2. DoulaShield prefills the agreement from your template and the client's profile. Review and adjust any fields.
+3. Click **Generate**. The agreement is saved as a draft.
+
+### Signing as the Doula
+
+1. On the agreement draft, click **Sign as Doula**.
+2. Type your legal name exactly to apply your electronic signature.
+3. The agreement moves to **Doula Signed** status.
+
+### Sending to the Client
+
+1. Click **Send to Client** to generate a secure signing link (valid 7 days).
+2. Share the link by text or email. The client opens a mobile-friendly page, reads the agreement, types their name, and submits.
+3. Once signed, both parties receive a confirmation. The agreement status changes to **Fully Signed**.
+
+### Downloading the PDF
+
+Click the **Download PDF** button on any agreement to export a signed copy for your records.
+
+### Agreement Statuses
+
+| Status | Meaning |
+|---|---|
+| `draft` | Generated but not yet signed by doula |
+| `doula_signed` | Doula has signed; awaiting client |
+| `sent` | Client signing link has been sent |
+| `fully_signed` | Both parties have signed |
+| `voided` | Cancelled before full execution |
+| `amended` | Terms updated after initial signing |
+| `ended` | Services concluded; agreement closed |
+
+---
+
+## NurturHer Referrals
+
+If your practice is connected to NurturHer, new client referrals arrive automatically in DoulaShield.
+
+### How It Works
+
+When a mother selects you in NurturHer, DoulaShield receives a referral containing her name, contact information, stage of pregnancy, requested services, and consent. A client record is created with a **DS-C-XXXXXXXX** client ID and the referral appears in your client list.
+
+### Medicaid Card and MA 589 Uploads
+
+NurturHer can prompt the client to photograph her Medicaid card and MA 589 physician certification form before she arrives. These files are stored securely in the client's record and reduce your intake paperwork.
+
+### Agreement Summary Visible to NurturHer
+
+Once you generate and sign a service agreement for a NurturHer referral, NurturHer can read a summary of the agreement status and key terms (covered services, postpartum visit count, client cost) so the care coordinator stays informed.
+
