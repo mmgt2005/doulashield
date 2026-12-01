@@ -195,6 +195,7 @@ export default function ExecutiveDashboard() {
   const lf = (data as Record<string, Record<string, unknown>> | null)?.lead_funnel ?? {}
   const ep = (data as Record<string, Record<string, unknown>> | null)?.enrollment_pipeline ?? {}
   const ch = (data as Record<string, Record<string, unknown>> | null)?.compliance_health ?? {}
+  const sr = (data as Record<string, Record<string, unknown>> | null)?.subscription_revenue ?? {}
   const latency = (data as Record<string, Record<string, unknown>> | null)?.first_claim_latency ?? {}
   const cohortRetention = ((data as Record<string, unknown[]> | null)?.cohort_retention ?? []) as Array<Record<string, unknown>>
 
@@ -440,6 +441,78 @@ export default function ExecutiveDashboard() {
                     </table>
                   </div>
                 </div>
+              )}
+            </section>
+
+            {/* ── Section F: Active Subscription Revenue ─────────────────── */}
+            <section>
+              <SectionHeader title="Active Subscription Revenue" sub="All-time counts — not affected by date filter" />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 mb-4">
+                <StatCard
+                  label="Est. MRR"
+                  value={fmtMoney(((sr.est_total_mrr_cents as number) ?? 0) / 100)}
+                />
+                <StatCard
+                  label="Active Subscriptions"
+                  value={((sr.ind_active as number) ?? 0) + ((sr.agency_active as number) ?? 0)}
+                  sub="individual + agency"
+                />
+                <StatCard
+                  label="Active Agency Seats"
+                  value={(sr.total_active_seats as number) ?? 0}
+                />
+                <StatCard
+                  label="Enrollment Tier Enabled"
+                  value={(sr.tier_enabled as number) ?? 0}
+                  sub="agencies"
+                />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="rounded-lg border border-gray-200 bg-white p-4">
+                  <p className="mb-3 text-xs font-semibold text-gray-700">Individual Providers</p>
+                  <table className="w-full text-xs">
+                    <tbody>
+                      {([
+                        { label: 'Active',   value: (sr.ind_active as number)   ?? 0, color: 'text-green-700' },
+                        { label: 'Trialing', value: (sr.ind_trialing as number) ?? 0, color: 'text-blue-600' },
+                        { label: 'Past Due', value: (sr.ind_past_due as number) ?? 0, color: 'text-amber-600' },
+                        { label: 'Canceled', value: (sr.ind_canceled as number) ?? 0, color: 'text-gray-400' },
+                      ] as { label: string; value: number; color: string }[]).map(({ label, value, color }) => (
+                        <tr key={label} className="border-t border-gray-50">
+                          <td className="py-1.5 text-gray-500">{label}</td>
+                          <td className={`py-1.5 text-right font-semibold ${color}`}>{value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="rounded-lg border border-gray-200 bg-white p-4">
+                  <p className="mb-3 text-xs font-semibold text-gray-700">Agencies</p>
+                  <table className="w-full text-xs">
+                    <tbody>
+                      {([
+                        { label: 'Active',   value: (sr.agency_active as number)   ?? 0, color: 'text-green-700' },
+                        { label: 'Trialing', value: (sr.agency_trialing as number) ?? 0, color: 'text-blue-600' },
+                        { label: 'Past Due', value: (sr.agency_past_due as number) ?? 0, color: 'text-amber-600' },
+                        { label: 'Canceled', value: (sr.agency_canceled as number) ?? 0, color: 'text-gray-400' },
+                      ] as { label: string; value: number; color: string }[]).map(({ label, value, color }) => (
+                        <tr key={label} className="border-t border-gray-50">
+                          <td className="py-1.5 text-gray-500">{label}</td>
+                          <td className={`py-1.5 text-right font-semibold ${color}`}>{value}</td>
+                        </tr>
+                      ))}
+                      <tr className="border-t border-gray-200">
+                        <td className="py-1.5 font-medium text-gray-600">Seats (active)</td>
+                        <td className="py-1.5 text-right font-semibold text-gray-800">
+                          {(sr.total_active_seats as number) ?? 0}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              {sr.note && (
+                <p className="mt-2 text-xs text-amber-600 italic">{sr.note as string}</p>
               )}
             </section>
 

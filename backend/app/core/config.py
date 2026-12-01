@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     STRIPE_ENROLLMENT_TIER_PRICE_ID: str = ""
     STRIPE_PARTNER_ACCOUNT_ID: str = ""
     STRIPE_PARTNER_SHARE: float = 0.35
+    # Subscription pricing (integer cents) — used for MRR estimation in executive dashboard
+    INDIVIDUAL_MONTHLY_PRICE_CENTS: int = 0
+    ENROLLMENT_TIER_MONTHLY_PRICE_CENTS: int = 0
 
     # Geocoding (server-side key for ZIP+4 enrichment at PDF generation)
     RADAR_API_KEY: str = ""

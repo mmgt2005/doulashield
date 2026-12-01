@@ -12,6 +12,14 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.72.0] — 2026-12-01
+
+### Added
+- **Active Subscription Revenue section in Executive Analytics Dashboard**: A new section now appears between "Platform Health" and "Lead Funnel" showing subscription status breakdowns for both individual providers and agencies. Includes estimated MRR (computed from active seat counts × known rates), total active agency seats, enrollment-tier-enabled agency count, and status breakdowns (active / trialing / past due / canceled) for each channel. MRR estimation is noted as an approximation; Stripe remains the source of truth for actual billing.
+- **`INDIVIDUAL_MONTHLY_PRICE_CENTS` and `ENROLLMENT_TIER_MONTHLY_PRICE_CENTS` config settings**: New backend environment variables (integer cents) that power the MRR calculation in the executive dashboard. Default to 0 until set.
+
+---
+
 ## [1.71.2] — 2026-11-15
 
 ### Added

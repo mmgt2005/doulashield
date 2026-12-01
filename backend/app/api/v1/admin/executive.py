@@ -13,6 +13,7 @@ from fastapi import APIRouter
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.dependencies import CurrentUser, get_db, require_executive
 
 router = APIRouter(prefix="/admin/executive", tags=["executive"])
@@ -48,6 +49,7 @@ async def executive_stats(
     _nl  = "" if include_demo else " AND NOT is_demo"        # leads table
     _ne  = "" if include_demo else " AND NOT is_demo"        # enrollment_services, no alias
     _nes = "" if include_demo else " AND NOT es.is_demo"     # enrollment_services, alias es
+    _nbp = "" if include_demo else " AND NOT bp.is_demo"     # billing_providers, alias bp
 
     # ── Section A: Platform Health ────────────────────────────────────────────
     ph = await db.execute(text(f"""
@@ -369,6 +371,52 @@ async def executive_stats(
     """), params)
     ma = ma91_row.fetchone()
 
+    # ── Section F: Subscription Revenue ──────────────────────────────────────
+    ind_sub = await db.execute(text(f"""
+        SELECT
+          COUNT(*) FILTER (WHERE subscription_status = 'active')   AS ind_active,
+          COUNT(*) FILTER (WHERE subscription_status = 'trialing') AS ind_trialing,
+          COUNT(*) FILTER (WHERE subscription_status = 'past_due') AS ind_past_due,
+          COUNT(*) FILTER (WHERE subscription_status = 'canceled') AS ind_canceled
+        FROM public.users
+        WHERE role = 'provider'{_nd}
+    """))
+    isr = ind_sub.fetchone()
+
+    agency_sub = await db.execute(text(f"""
+        SELECT
+          COUNT(*) FILTER (WHERE bp.subscription_status = 'active')   AS agency_active,
+          COUNT(*) FILTER (WHERE bp.subscription_status = 'trialing') AS agency_trialing,
+          COUNT(*) FILTER (WHERE bp.subscription_status = 'past_due') AS agency_past_due,
+          COUNT(*) FILTER (WHERE bp.subscription_status = 'canceled') AS agency_canceled,
+          COUNT(*) FILTER (
+            WHERE bp.enrollment_tier_enabled = TRUE
+              AND bp.subscription_status IN ('active', 'trialing')
+          ) AS tier_enabled,
+          COALESCE(SUM(sc.seats) FILTER (
+            WHERE bp.subscription_status IN ('active', 'trialing')
+          ), 0) AS total_active_seats
+        FROM public.billing_providers bp
+        LEFT JOIN (
+          SELECT billing_provider_id, COUNT(*) AS seats
+          FROM public.users
+          WHERE role = 'provider' AND billing_provider_id IS NOT NULL{_nd}
+          GROUP BY billing_provider_id
+        ) sc ON sc.billing_provider_id = bp.id
+        WHERE 1=1{_nbp}
+    """))
+    asr = agency_sub.fetchone()
+
+    _ind_active        = int(isr.ind_active)        if isr else 0
+    _ind_trialing      = int(isr.ind_trialing)      if isr else 0
+    _tier_enabled      = int(asr.tier_enabled)      if asr else 0
+    _total_active_seats = int(asr.total_active_seats) if asr else 0
+
+    _est_ind_mrr_cents    = (_ind_active + _ind_trialing) * settings.INDIVIDUAL_MONTHLY_PRICE_CENTS
+    _est_agency_mrr_cents = _total_active_seats * 5500
+    _est_tier_mrr_cents   = _tier_enabled * settings.ENROLLMENT_TIER_MONTHLY_PRICE_CENTS
+    _est_total_mrr_cents  = _est_ind_mrr_cents + _est_agency_mrr_cents + _est_tier_mrr_cents
+
     return {
         "platform_health": {
             "active_providers": int(ph_row.active_providers) if ph_row else 0,
@@ -436,6 +484,23 @@ async def executive_stats(
                     100.0 * (int(ma.signed) if ma else 0) / max(int(ma.total_visits) if ma else 0, 1), 1
                 ),
             },
+        },
+        "subscription_revenue": {
+            "ind_active":          _ind_active,
+            "ind_trialing":        _ind_trialing,
+            "ind_past_due":        int(isr.ind_past_due)   if isr else 0,
+            "ind_canceled":        int(isr.ind_canceled)   if isr else 0,
+            "agency_active":       int(asr.agency_active)  if asr else 0,
+            "agency_trialing":     int(asr.agency_trialing) if asr else 0,
+            "agency_past_due":     int(asr.agency_past_due) if asr else 0,
+            "agency_canceled":     int(asr.agency_canceled) if asr else 0,
+            "tier_enabled":        _tier_enabled,
+            "total_active_seats":  _total_active_seats,
+            "est_ind_mrr_cents":   _est_ind_mrr_cents,
+            "est_agency_mrr_cents": _est_agency_mrr_cents,
+            "est_tier_mrr_cents":  _est_tier_mrr_cents,
+            "est_total_mrr_cents": _est_total_mrr_cents,
+            "note": "Estimated from seat counts × known rates; verify against Stripe dashboard",
         },
     }
 
