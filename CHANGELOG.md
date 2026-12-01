@@ -12,6 +12,19 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.74.0] — 2026-12-01
+
+### Added
+- **NurturHer Integration Frontend (6 pages)**:
+  - `/signup` — Account creation pre-filled from NurturHer query params; redirects to OAuth consent on success when `ref=nurturher`.
+  - `/oauth/authorize` — OAuth consent screen showing requested scopes with friendly labels; Approve / Deny flow.
+  - `/settings/service-agreement` — Agreement profile builder with service-code checkboxes, package details, availability, and payment-type fields; validates required fields before saving.
+  - `/clients/[clientId]/agreement` — Full agreement lifecycle UI: readiness checklist with fix links, Generate, Sign as Doula, Send to Client (email or SMS), Amend, Void, End, Download PDF.
+  - `/sign/[token]` (public, no auth) — Mobile-first client signing page with optional OTP verification, "In short" summary card, full agreement scroll, and typed-name signature.
+  - `/agreements` — Hub listing all clients with direct links to their agreement tab.
+
+---
+
 ## [1.73.0] — 2026-12-01
 
 ### Added
