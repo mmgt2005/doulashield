@@ -511,7 +511,7 @@ export default function ExecutiveDashboard() {
                   </table>
                 </div>
               </div>
-              {sr.note && (
+              {!!(sr.note) && (
                 <p className="mt-2 text-xs text-amber-600 italic">{sr.note as string}</p>
               )}
             </section>
