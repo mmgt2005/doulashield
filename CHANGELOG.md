@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.74.1] — 2026-12-01
+
+### Fixed
+- **OAuth consent screen** (`/oauth/authorize`): corrected `user.first_name`/`user.last_name` reference to `user.full_name` to match the `User` type definition; fixes Vercel TypeScript build error.
+
+---
+
 ## [1.74.0] — 2026-12-01
 
 ### Added
