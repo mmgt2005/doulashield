@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.4] — 2026-12-04
+
+### Infra
+- **Build**: approved install scripts for `sharp` and `unrs-resolver` in `package-lock.json`, silencing the npm 11 `install-scripts` warning in Vercel build output.
+
+---
+
 ## [1.75.3] — 2026-12-04
 
 ### Fixed
