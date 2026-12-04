@@ -12,6 +12,15 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.1] — 2026-12-04
+
+### Fixed
+- **Agreement page load error**: corrected all frontend API URL and body mismatches that caused "Could not load agreement data." — readiness check path param, list endpoint patient filter, generate body, sign-doula URL, send-signing-link URL, PDF binary download, removed non-existent amend endpoint call.
+- **Agreement list on client profile**: fixed the agreements fetch URL introduced in 1.75.0 (used non-existent patient-scoped route).
+- **Backend**: added optional `?patient_id=` query param to `GET /api/v1/agreements` so either page can filter agreements by client without a separate endpoint.
+
+---
+
 ## [1.75.0] — 2026-12-04
 
 ### Added
