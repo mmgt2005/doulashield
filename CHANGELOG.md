@@ -12,6 +12,15 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.0] — 2026-12-04
+
+### Added
+- **Agreement card on client profile**: the main client profile page now fetches the client's agreements alongside visits and claims and shows a compact "Service Agreement" status card (e.g. "Draft — sign as doula", "Fully signed · 2026-11-30") with a View/Set up link.
+- **Overview | Agreement tab navigation**: both the client profile page and the agreement sub-page now show a consistent tab row so doulas can switch between the overview and the full agreement workflow without knowing the URL.
+- **Non-NurturHer agreement flow**: clarified that agreements can be generated for any client added directly in DoulaShield — the backend already supports this (`nh_referral_id` is optional); no additional setup required.
+
+---
+
 ## [1.74.1] — 2026-12-01
 
 ### Fixed
