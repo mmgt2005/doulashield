@@ -13,6 +13,13 @@ import NpiLookup from '@/components/ui/NpiLookup'
 import { Claim, Patient, Visit, VisitType } from '@/types/domain'
 import { VISIT_SLOTS, VISIT_GROUPS, getPrevSlotInGroup, getSlotConfig } from '@/lib/visit-config'
 
+interface AgreementSummary {
+  id: string
+  status: string
+  start_date: string | null
+  created_at: string
+}
+
 interface EditFormData {
   name: string
   gender: string
@@ -43,6 +50,8 @@ export default function ClientDetailPage() {
   const [needsAccessScan, setNeedsAccessScan] = useState(false)
   const [checkingElig, setCheckingElig] = useState(false)
   const [eligError, setEligError] = useState<string | null>(null)
+  const [activeAgreement, setActiveAgreement] = useState<AgreementSummary | null>(null)
+  const [agreementLoaded, setAgreementLoaded] = useState(false)
 
   const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm<EditFormData>()
 
@@ -54,8 +63,9 @@ export default function ClientDetailPage() {
       axios.get<Patient>(`${base}/api/v1/patients/${clientId}`, { headers }),
       axios.get<Visit[]>(`${base}/api/v1/patients/${clientId}/visits`, { headers }),
       axios.get<Claim[]>(`${base}/api/v1/patients/${clientId}/claims`, { headers }).catch(() => ({ data: [] as Claim[] })),
+      axios.get<AgreementSummary[]>(`${base}/api/v1/patients/${clientId}/agreements`, { headers }).catch(() => ({ data: [] as AgreementSummary[] })),
     ])
-      .then(([patientRes, visitsRes, claimsRes]) => {
+      .then(([patientRes, visitsRes, claimsRes, agreementsRes]) => {
         setPatient(patientRes.data)
         const map = new Map<VisitType, Visit>()
         for (const v of visitsRes.data) map.set(v.visit_type, v)
@@ -63,6 +73,11 @@ export default function ClientDetailPage() {
         const cmap = new Map<string, Claim>()
         for (const c of claimsRes.data) if (c.visit_type) cmap.set(c.visit_type, c)
         setClaimMap(cmap)
+        const active = agreementsRes.data.find(
+          a => !['voided', 'superseded', 'ended'].includes(a.status)
+        ) ?? agreementsRes.data[0] ?? null
+        setActiveAgreement(active)
+        setAgreementLoaded(true)
       })
       .catch(() => setError('Could not load client.'))
       .finally(() => setLoading(false))
@@ -447,6 +462,48 @@ export default function ClientDetailPage() {
           </>
         )}
       </div>
+
+      {/* Tab nav */}
+      <div className="flex border-b border-gray-200">
+        <span className="px-4 py-2 text-sm font-medium text-blue-600 border-b-2 border-blue-600 -mb-px">
+          Overview
+        </span>
+        <Link
+          href={`/clients/${clientId}/agreement`}
+          className="px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700"
+        >
+          Agreement
+        </Link>
+      </div>
+
+      {/* Agreement status card */}
+      {agreementLoaded && (
+        <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Service Agreement</p>
+            <p className="mt-0.5 text-sm font-semibold text-gray-800">
+              {activeAgreement
+                ? ({
+                    draft: 'Draft — sign as doula',
+                    doula_signed: 'Signed by doula — awaiting send',
+                    sent: 'Sent to client',
+                    viewed: 'Client viewed — awaiting signature',
+                    fully_signed: `Fully signed${activeAgreement.start_date ? ` · ${activeAgreement.start_date}` : ''}`,
+                    voided: 'Voided',
+                    ended: 'Ended',
+                    superseded: 'Superseded',
+                  } as Record<string, string>)[activeAgreement.status] ?? activeAgreement.status
+                : 'No agreement yet'}
+            </p>
+          </div>
+          <Link
+            href={`/clients/${clientId}/agreement`}
+            className="ml-4 shrink-0 text-sm font-medium text-blue-600 hover:underline"
+          >
+            {activeAgreement ? 'View →' : 'Set up →'}
+          </Link>
+        </div>
+      )}
 
       {VISIT_GROUPS.map(({ key, label }) => {
         const slots = VISIT_SLOTS.filter((s) => s.group === (key as string))
