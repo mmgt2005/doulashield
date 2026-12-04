@@ -76,13 +76,12 @@ async def generate_agreement(
 async def list_agreements(
     current_user: Annotated[CurrentUser, Depends(get_current_user)],
     db: AsyncSession = Depends(get_db),
+    patient_id: UUID | None = None,
 ) -> list[ClientAgreementRead]:
-    result = await db.execute(
-        select(ClientAgreement)
-        .where(ClientAgreement.provider_id == current_user.id)
-        .order_by(ClientAgreement.created_at.desc())
-        .limit(200)
-    )
+    q = select(ClientAgreement).where(ClientAgreement.provider_id == current_user.id)
+    if patient_id:
+        q = q.where(ClientAgreement.patient_id == patient_id)
+    result = await db.execute(q.order_by(ClientAgreement.created_at.desc()).limit(200))
     return [ClientAgreementRead.model_validate(a) for a in result.scalars().all()]
 
 

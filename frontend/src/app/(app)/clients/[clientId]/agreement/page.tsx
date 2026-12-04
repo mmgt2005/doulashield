@@ -66,7 +66,6 @@ export default function ClientAgreementPage() {
   const [signError, setSignError] = useState<string | null>(null)
 
   const [showSendModal, setShowSendModal] = useState(false)
-  const [sendChannel, setSendChannel] = useState<'email' | 'sms'>('email')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
 
@@ -78,8 +77,8 @@ export default function ClientAgreementPage() {
     setError(null)
     try {
       const [readinessRes, agreementsRes] = await Promise.all([
-        axios.get<ReadinessCheck>(`${base}/api/v1/agreements/readiness?patient_id=${clientId}`, { headers }),
-        axios.get<ClientAgreement[]>(`${base}/api/v1/patients/${clientId}/agreements`, { headers }),
+        axios.get<ReadinessCheck>(`${base}/api/v1/agreements/readiness/${clientId}`, { headers }),
+        axios.get<ClientAgreement[]>(`${base}/api/v1/agreements?patient_id=${clientId}`, { headers }),
       ])
       setReadiness(readinessRes.data)
       setAgreements(agreementsRes.data)
@@ -100,7 +99,7 @@ export default function ClientAgreementPage() {
     setGenerating(true)
     setGenerateError(null)
     try {
-      await axios.post(`${base}/api/v1/patients/${clientId}/agreement`, {}, { headers })
+      await axios.post(`${base}/api/v1/agreements`, { patient_id: clientId }, { headers })
       await loadData()
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail
@@ -115,7 +114,7 @@ export default function ClientAgreementPage() {
     setSigning(true)
     setSignError(null)
     try {
-      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/sign-as-doula`, { typed_name: signName }, { headers })
+      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/sign-doula`, { typed_name: signName }, { headers })
       setShowSignModal(false)
       setSignName('')
       setSignAgreed(false)
@@ -132,7 +131,7 @@ export default function ClientAgreementPage() {
     setSending(true)
     setSendError(null)
     try {
-      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/send`, { channel: sendChannel }, { headers })
+      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/send-signing-link`, {}, { headers })
       setShowSendModal(false)
       await loadData()
     } catch {
@@ -152,16 +151,6 @@ export default function ClientAgreementPage() {
     }
   }
 
-  const handleAmend = async () => {
-    if (!activeAgreement || !confirm('Start an amendment? The current agreement will be marked superseded.')) return
-    try {
-      await axios.post(`${base}/api/v1/agreements/${activeAgreement.id}/amend`, {}, { headers })
-      await loadData()
-    } catch {
-      alert('Failed to start amendment.')
-    }
-  }
-
   const handleEnd = async () => {
     if (!activeAgreement || !confirm('End this agreement?')) return
     try {
@@ -175,10 +164,18 @@ export default function ClientAgreementPage() {
   const handleDownloadPdf = async () => {
     if (!activeAgreement) return
     try {
-      const res = await axios.get<{ url: string }>(`${base}/api/v1/agreements/${activeAgreement.id}/pdf`, { headers })
-      window.open(res.data.url, '_blank')
+      const res = await axios.get(`${base}/api/v1/agreements/${activeAgreement.id}/pdf`, {
+        headers,
+        responseType: 'blob',
+      })
+      const blobUrl = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+      const a = document.createElement('a')
+      a.href = blobUrl
+      a.download = `agreement-${activeAgreement.id}.pdf`
+      a.click()
+      URL.revokeObjectURL(blobUrl)
     } catch {
-      alert('Could not get PDF link.')
+      alert('Could not download PDF.')
     }
   }
 
@@ -295,9 +292,6 @@ export default function ClientAgreementPage() {
                 <button onClick={handleDownloadPdf} className="px-4 py-2 rounded bg-green-600 text-white text-sm font-medium hover:bg-green-700">
                   Download PDF
                 </button>
-                <button onClick={handleAmend} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50">
-                  Amend
-                </button>
                 <button onClick={handleEnd} className="px-4 py-2 rounded border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50">
                   End Agreement
                 </button>
@@ -378,20 +372,7 @@ export default function ClientAgreementPage() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-sm space-y-4">
             <h3 className="text-base font-semibold text-gray-900">Send signing link to client</h3>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setSendChannel('email')}
-                className={`flex-1 px-3 py-2 rounded border text-sm font-medium ${sendChannel === 'email' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700'}`}
-              >
-                Email
-              </button>
-              <button
-                onClick={() => setSendChannel('sms')}
-                className={`flex-1 px-3 py-2 rounded border text-sm font-medium ${sendChannel === 'sms' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300 text-gray-700'}`}
-              >
-                Text (SMS)
-              </button>
-            </div>
+            <p className="text-sm text-gray-600">The client will receive a secure link to review and sign the agreement.</p>
             {sendError && <p className="text-sm text-red-600">{sendError}</p>}
             <div className="flex gap-3">
               <button
@@ -399,7 +380,7 @@ export default function ClientAgreementPage() {
                 disabled={sending}
                 className="flex-1 px-4 py-2 rounded bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
               >
-                {sending ? 'Sending…' : `Send by ${sendChannel === 'email' ? 'email' : 'text'}`}
+                {sending ? 'Sending…' : 'Send Link'}
               </button>
               <button onClick={() => setShowSendModal(false)} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium">
                 Cancel

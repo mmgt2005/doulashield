@@ -63,7 +63,7 @@ export default function ClientDetailPage() {
       axios.get<Patient>(`${base}/api/v1/patients/${clientId}`, { headers }),
       axios.get<Visit[]>(`${base}/api/v1/patients/${clientId}/visits`, { headers }),
       axios.get<Claim[]>(`${base}/api/v1/patients/${clientId}/claims`, { headers }).catch(() => ({ data: [] as Claim[] })),
-      axios.get<AgreementSummary[]>(`${base}/api/v1/patients/${clientId}/agreements`, { headers }).catch(() => ({ data: [] as AgreementSummary[] })),
+      axios.get<AgreementSummary[]>(`${base}/api/v1/agreements?patient_id=${clientId}`, { headers }).catch(() => ({ data: [] as AgreementSummary[] })),
     ])
       .then(([patientRes, visitsRes, claimsRes, agreementsRes]) => {
         setPatient(patientRes.data)
