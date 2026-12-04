@@ -843,7 +843,12 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-_cors_origins = [settings.FRONTEND_ORIGIN]
+_base = settings.FRONTEND_ORIGIN.rstrip("/")
+_cors_origins = [_base]
+if _base.startswith("https://www."):
+    _cors_origins.append(_base.replace("https://www.", "https://", 1))
+elif _base.startswith("https://"):
+    _cors_origins.append(_base.replace("https://", "https://www.", 1))
 if settings.CORS_EXTRA_ORIGINS:
     _cors_origins.extend(o.strip() for o in settings.CORS_EXTRA_ORIGINS.split(",") if o.strip())
 

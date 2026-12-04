@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.3] — 2026-12-04
+
+### Fixed
+- **CORS blocking agreement endpoints**: the backend now automatically adds the `www` / non-`www` counterpart of `FRONTEND_ORIGIN` to the allowed-origins list, so requests from `https://www.doulashield.com` are accepted even when `FRONTEND_ORIGIN` is set to `https://doulashield.com` (and vice versa). Previously this required a manual `CORS_EXTRA_ORIGINS` entry.
+
+---
+
 ## [1.75.2] — 2026-12-04
 
 ### Fixed
