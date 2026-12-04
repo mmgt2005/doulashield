@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.2] — 2026-12-04
+
+### Fixed
+- **Startup crash on Railway**: `app.core.oauth_deps` imported `get_db` from `app.core.db` (a non-existent module), causing a `ModuleNotFoundError` at uvicorn startup that prevented the healthcheck from ever responding. Fixed the import to `app.dependencies` where `get_db` is actually defined.
+
+---
+
 ## [1.75.1] — 2026-12-04
 
 ### Fixed
