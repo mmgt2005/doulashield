@@ -5,7 +5,7 @@ from typing import Callable
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.core.db import get_db
+from app.dependencies import get_db
 from app.models.oauth_access_token import OAuthAccessToken
 from app.services.oauth_service import validate_access_token
 
