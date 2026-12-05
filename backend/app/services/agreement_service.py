@@ -45,8 +45,8 @@ def _render_html(merged: dict, base_text: str, sections: list[str]) -> str:
     text = base_text
 
     # Strip conditional blocks not in sections
-    for block in re.findall(r"\[(\w+)\].*?\[/\1\]", text, re.DOTALL):
-        pattern = rf"\[{block}\](.*?)\[/{block}\]"
+    for block in re.findall(r"\[([^\]]+)\].*?\[/\1\]", text, re.DOTALL):
+        pattern = rf"\[{re.escape(block)}\](.*?)\[/{re.escape(block)}\]"
         if block in sections:
             text = re.sub(pattern, r"\1", text, flags=re.DOTALL)
         else:
@@ -187,7 +187,9 @@ async def generate_agreement(
             deposit = f"${template.deposit_cents // 100:,.0f}"
 
         services_list = template.services or []
-        services_str = ", ".join(services_list) if services_list else ""
+        services_str = ", ".join(
+            s.replace("_", " ").title() for s in services_list
+        ) if services_list else ""
 
         payment_methods_val = template.payment_methods or []
         if isinstance(payment_methods_val, list):
@@ -222,6 +224,16 @@ async def generate_agreement(
             "Accepted payment methods": payment_methods_str,
             "Insurance carrier and policy": template.insurance_carrier_policy or "",
             "Mother legal name": client_name,
+            "Agreement date": datetime.now(timezone.utc).strftime("%B %d, %Y"),
+            "Start date": datetime.now(timezone.utc).strftime("%B %d, %Y"),
+            "Client Medicaid plan": getattr(patient, "mco", "") or "",
+            "Medicaid covered services": ", ".join(
+                s.replace("_", " ").title() for s in (covered_services or [])
+            ),
+            "Mother's cost under Medicaid": "$0.00" if payment_type == "medicaid" else "",
+            "PCB certification number": "",
+            "Doula signed at": "{{Doula signed at}}",
+            "Client signed at": "{{Client signed at}}",
         }
 
     if merged_overrides:
@@ -332,6 +344,13 @@ async def sign_as_doula(
 
     await db.commit()
     await db.refresh(agreement)
+
+    if agreement.rendered_html and "{{Doula signed at}}" in agreement.rendered_html:
+        signed_at_str = sig.signed_at.strftime("%B %d, %Y at %I:%M %p UTC")
+        agreement.rendered_html = agreement.rendered_html.replace("{{Doula signed at}}", signed_at_str)
+        await db.commit()
+        await db.refresh(agreement)
+
     return agreement
 
 
@@ -551,6 +570,12 @@ async def sign_as_client(
     token.used_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(agreement)
+
+    if agreement.rendered_html and "{{Client signed at}}" in agreement.rendered_html:
+        signed_at_str = sig.signed_at.strftime("%B %d, %Y at %I:%M %p UTC")
+        agreement.rendered_html = agreement.rendered_html.replace("{{Client signed at}}", signed_at_str)
+        await db.commit()
+        await db.refresh(agreement)
 
     try:
         patient_result = await db.execute(select(Patient).where(Patient.id == agreement.patient_id))

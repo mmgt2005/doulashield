@@ -12,6 +12,16 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.20] — 2026-12-05
+
+### Fixed
+- Private Pay section was included in Medicaid agreements (regex `\[(\w+)\]` couldn't match `[Private pay]` because of the space). Fixed with `[^\]]+` and `re.escape` so conditional blocks with spaces in their names are handled correctly.
+- Services listed with underscores (e.g. `labor_support`) — now rendered as title-cased words ("Labor Support").
+- Six `{{placeholder}}` fields left blank in generated HTML: Agreement date, Start date, Medicaid covered services, Mother's cost under Medicaid, PCB certification number, Client Medicaid plan. All now populated from available data at generation time.
+- `{{Doula signed at}}` and `{{Client signed at}}` now stamped with the actual UTC timestamp after each respective signing step.
+
+---
+
 ## [1.75.19] — 2026-12-05
 
 ### Fixed
