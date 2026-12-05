@@ -189,10 +189,13 @@ async def generate_agreement(
         services_list = template.services or []
         services_str = ", ".join(services_list) if services_list else ""
 
-        payment_methods_val = template.payment_methods or {}
-        payment_methods_str = ", ".join(
-            k for k, v in payment_methods_val.items() if v
-        ) if payment_methods_val else ""
+        payment_methods_val = template.payment_methods or []
+        if isinstance(payment_methods_val, list):
+            payment_methods_str = ", ".join(str(x) for x in payment_methods_val)
+        elif isinstance(payment_methods_val, dict):
+            payment_methods_str = ", ".join(k for k, v in payment_methods_val.items() if v)
+        else:
+            payment_methods_str = ""
 
         doula_email = template.client_email or (provider.contact_email if provider else "") or (provider.email if provider else "")
         doula_phone = template.client_phone or (provider.provider_phone if provider else "")

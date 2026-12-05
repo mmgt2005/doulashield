@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.19] — 2026-12-05
+
+### Fixed
+- `POST /api/v1/agreements` crashed with `AttributeError: 'list' object has no attribute 'items'` because the v1.75.17 fix incorrectly treated `payment_methods` as a dict. The JSONB column stores a list (e.g., `["Cash", "Zelle"]`). Fixed with an `isinstance` check that handles both list and dict formats.
+
+---
+
 ## [1.75.18] — 2026-12-05
 
 ### Fixed
