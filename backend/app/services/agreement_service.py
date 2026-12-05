@@ -163,12 +163,63 @@ async def generate_agreement(
     if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
 
+    provider_result = await db.execute(select(User).where(User.id == provider_id))
+    provider = provider_result.scalar_one_or_none()
+
+    from app.core.encryption import decrypt_field
+    client_name = decrypt_field(patient.name_encrypted) if patient.name_encrypted else ""
+
     merged: dict = {}
     if template:
-        for col in AgreementTemplate.__table__.columns:
-            val = getattr(template, col.name, None)
-            if val is not None and col.name not in ("id", "provider_id", "created_at", "updated_at", "is_active", "services", "payment_methods"):
-                merged[col.name] = val
+        # Map template column names → base-text {{placeholder}} keys
+        backup = ""
+        if template.backup_doula_name:
+            backup = template.backup_doula_name
+            if template.backup_doula_phone:
+                backup += f", {template.backup_doula_phone}"
+
+        private_pay_fee = ""
+        if template.private_pay_fee_cents:
+            private_pay_fee = f"${template.private_pay_fee_cents // 100:,.0f}"
+
+        deposit = ""
+        if template.deposit_cents:
+            deposit = f"${template.deposit_cents // 100:,.0f}"
+
+        services_list = template.services or []
+        services_str = ", ".join(services_list) if services_list else ""
+
+        payment_methods_val = template.payment_methods or {}
+        payment_methods_str = ", ".join(
+            k for k, v in payment_methods_val.items() if v
+        ) if payment_methods_val else ""
+
+        doula_email = template.client_email or (provider.contact_email if provider else "") or (provider.email if provider else "")
+        doula_phone = template.client_phone or (provider.provider_phone if provider else "")
+
+        merged = {
+            "Doula legal name": template.legal_name or "",
+            "Doula business name": template.business_name or template.legal_name or "",
+            "Doula phone": doula_phone or "",
+            "Doula email": doula_email or "",
+            "Services provided": services_str,
+            "Prenatal visits": str(template.prenatal_visits) if template.prenatal_visits else "",
+            "Postpartum visits": str(template.postpartum_visits) if template.postpartum_visits else "",
+            "Visit length": template.visit_length or "",
+            "Postpartum period weeks": str(template.postpartum_period_weeks) if template.postpartum_period_weeks else "",
+            "Contact hours": template.contact_hours or "",
+            "Response time": template.response_time or "",
+            "On-call start week": str(template.on_call_start_week) if template.on_call_start_week else "",
+            "On-call end": template.on_call_end or "",
+            "Backup doula name and phone": backup,
+            "Private-pay fee": private_pay_fee,
+            "Deposit": deposit,
+            "Payment schedule": template.payment_schedule or "",
+            "Refund terms": template.refund_terms or "",
+            "Accepted payment methods": payment_methods_str,
+            "Insurance carrier and policy": template.insurance_carrier_policy or "",
+            "Mother legal name": client_name,
+        }
 
     if merged_overrides:
         merged.update(merged_overrides)

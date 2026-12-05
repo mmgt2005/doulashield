@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.17] — 2026-12-05
+
+### Fixed
+- Agreement text showed raw `{{field name}}` placeholders instead of values: `generate_agreement` built `merged_fields` from SQLAlchemy column names (e.g. `legal_name`, `private_pay_fee_cents`) but the base text uses human-readable keys (e.g. `{{Doula legal name}}`, `{{Private-pay fee}}`). Fixed by replacing the generic column-name dump with an explicit mapping to every `{{...}}` placeholder used in `agreement_base_v1.md`. Monetary amounts (fee, deposit) are now formatted as `$N,NNN`. Client name is decrypted from `patient.name_encrypted`.
+
+---
+
 ## [1.75.16] — 2026-12-05
 
 ### Fixed
