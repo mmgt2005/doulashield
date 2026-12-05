@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.16] — 2026-12-05
+
+### Fixed
+- Signing page showed "Link not available" for all clients: the sign router used `prefix="/sign"` and was registered in `router.py` with no additional prefix, so the backend served `GET /api/v1/sign/{token}`. The frontend called `GET /api/v1/public/sign/{token}` — a 404 for every token. Fixed by registering the router with `prefix="/public"` so all signing endpoints are served at `/api/v1/public/sign/…`.
+
+---
+
 ## [1.75.15] — 2026-12-05
 
 ### Fixed
