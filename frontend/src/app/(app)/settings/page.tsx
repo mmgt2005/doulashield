@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import axios from 'axios'
 import { getAccessToken } from '@/lib/auth'
@@ -356,6 +357,20 @@ export default function SettingsPage() {
           )}
         </div>
       )}
+
+      {/* Service Agreement */}
+      <div className="bg-white p-6 rounded-lg border border-gray-200 flex items-center justify-between">
+        <div>
+          <h2 className="text-sm font-semibold text-gray-700">Service Agreement Profile</h2>
+          <p className="text-xs text-gray-500 mt-0.5">Set up your agreement template to generate client agreements.</p>
+        </div>
+        <Link
+          href="/settings/service-agreement"
+          className="shrink-0 ml-4 rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          Set up →
+        </Link>
+      </div>
 
       {/* Change Password */}
       <div className="bg-white p-6 rounded-lg border border-gray-200 space-y-4">

@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.8] — 2026-12-05
+
+### Fixed
+- **Service Agreement settings unreachable**: the full Service Agreement Profile form (`/settings/service-agreement`) existed but had no link from the main Settings page. Added a "Service Agreement Profile" card with a "Set up →" button to Settings so doulas can fill in their agreement template.
+
+---
+
 ## [1.75.7] — 2026-12-05
 
 ### Fixed
