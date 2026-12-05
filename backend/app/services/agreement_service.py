@@ -202,6 +202,11 @@ async def generate_agreement(
         doula_email = template.client_email or (provider.contact_email if provider else "") or (provider.email if provider else "")
         doula_phone = template.client_phone or (provider.provider_phone if provider else "")
 
+        def _humanize(val: str | None) -> str:
+            if val and "_" in val:
+                return val.replace("_", " ")
+            return val or ""
+
         merged = {
             "Doula legal name": template.legal_name or "",
             "Doula business name": template.business_name or template.legal_name or "",
@@ -210,17 +215,17 @@ async def generate_agreement(
             "Services provided": services_str,
             "Prenatal visits": str(template.prenatal_visits) if template.prenatal_visits else "",
             "Postpartum visits": str(template.postpartum_visits) if template.postpartum_visits else "",
-            "Visit length": template.visit_length or "",
+            "Visit length": _humanize(template.visit_length),
             "Postpartum period weeks": str(template.postpartum_period_weeks) if template.postpartum_period_weeks else "",
-            "Contact hours": template.contact_hours or "",
-            "Response time": template.response_time or "",
+            "Contact hours": _humanize(template.contact_hours),
+            "Response time": _humanize(template.response_time),
             "On-call start week": str(template.on_call_start_week) if template.on_call_start_week else "",
-            "On-call end": template.on_call_end or "",
+            "On-call end": _humanize(template.on_call_end),
             "Backup doula name and phone": backup,
             "Private-pay fee": private_pay_fee,
             "Deposit": deposit,
-            "Payment schedule": template.payment_schedule or "",
-            "Refund terms": template.refund_terms or "",
+            "Payment schedule": _humanize(template.payment_schedule),
+            "Refund terms": _humanize(template.refund_terms),
             "Accepted payment methods": payment_methods_str,
             "Insurance carrier and policy": template.insurance_carrier_policy or "",
             "Mother legal name": client_name,

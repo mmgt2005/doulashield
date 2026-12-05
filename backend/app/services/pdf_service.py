@@ -91,28 +91,6 @@ def render_agreement_pdf(agreement: ClientAgreement) -> bytes:
                 story.append(Paragraph(text, styles["AgreementBody"]))
 
     story.append(Spacer(1, 0.3 * inch))
-    story.append(HRFlowable(width="100%", thickness=1, color=colors.black))
-    story.append(Spacer(1, 0.2 * inch))
-
-    # Signature lines
-    story.append(Paragraph("<b>Signatures</b>", styles["AgreementH2"]))
-
-    sig_data = [
-        ["Doula Signature:", "___________________________", "Date:", "_______________"],
-        ["", merged.get("Doula legal name", ""), "", ""],
-        ["Client Signature:", "___________________________", "Date:", "_______________"],
-        ["", merged.get("Mother legal name", ""), "", ""],
-    ]
-    sig_table = Table(sig_data, colWidths=[1.5 * inch, 2.5 * inch, 0.6 * inch, 1.5 * inch])
-    sig_table.setStyle(TableStyle([
-        ("FONTSIZE", (0, 0), (-1, -1), 10),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
-    story.append(sig_table)
-
-    story.append(Spacer(1, 0.3 * inch))
     story.append(Paragraph(
         f"<i>Document SHA-256: {agreement.document_sha256 or 'N/A'}</i>",
         styles["AgreementBody"],

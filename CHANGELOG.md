@@ -12,6 +12,14 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.22] — 2026-12-05
+
+### Fixed
+- Template field values stored with underscores (e.g. `response_time = "same_day"`) now appear as plain words ("same day") in the agreement. Affects: Visit length, Contact hours, Response time, On-call end, Payment schedule, Refund terms.
+- Removed redundant blank-signature-line table appended to PDFs. Timestamps are already embedded in the signed agreement body; the duplicate section was unnecessary.
+
+---
+
 ## [1.75.21] — 2026-12-05
 
 ### Added
