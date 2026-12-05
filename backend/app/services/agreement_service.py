@@ -199,30 +199,12 @@ async def generate_agreement(
         document_sha256=doc_hash,
     )
     db.add(agreement)
+    await db.flush()  # assign agreement.id before creating FK reference
 
-    _record_event(db, agreement_id=None, actor="system", from_status=None, to_status="draft")
-    db.add(
-        AgreementEvent(
-            actor="system",
-            from_status=None,
-            to_status="draft",
-        )
-    )
+    _record_event(db, agreement_id=agreement.id, actor="system", from_status=None, to_status="draft")
 
     await db.commit()
     await db.refresh(agreement)
-
-    # Fix event FK after flush
-    event_result = await db.execute(
-        select(AgreementEvent)
-        .where(AgreementEvent.client_agreement_id.is_(None))
-        .order_by(AgreementEvent.created_at.desc())
-        .limit(1)
-    )
-    orphan_event = event_result.scalar_one_or_none()
-    if orphan_event:
-        orphan_event.client_agreement_id = agreement.id
-        await db.commit()
 
     return agreement
 
