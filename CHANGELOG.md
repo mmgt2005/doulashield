@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.24] — 2026-12-05
+
+### Fixed
+- "View PDF" button now always visible whenever an agreement exists, regardless of rendered_html status.
+
+---
+
 ## [1.75.23] — 2026-12-05
 
 ### Added
