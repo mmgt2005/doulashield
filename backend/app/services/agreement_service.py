@@ -421,14 +421,35 @@ async def get_signing_page(
     if not agreement:
         raise HTTPException(status_code=404, detail="Agreement not found")
 
-    requires_otp = token.token_type == "session" and token.otp_verified_at is None
+    provider_result = await db.execute(select(User).where(User.id == agreement.provider_id))
+    provider = provider_result.scalar_one_or_none()
+    doula_name = (provider.full_name or "Your Doula") if provider else "Your Doula"
+
+    otp_required = token.token_type == "session" and token.otp_verified_at is None
+
+    mf = agreement.merged_fields or {}
+    client_cost = None
+    if agreement.payment_type == "private_pay":
+        fee = mf.get("private_pay_fee_cents")
+        if fee is not None:
+            client_cost = f"${int(fee) // 100:,}"
+
+    agreement_summary = {
+        "services": mf.get("services", []),
+        "prenatal_visits": mf.get("prenatal_visits"),
+        "postpartum_visits": mf.get("postpartum_visits"),
+        "visit_length": mf.get("visit_length"),
+        "contact_hours": mf.get("contact_hours"),
+        "client_cost": client_cost,
+    }
 
     return SigningPageResponse(
-        agreement_id=str(agreement.id),
+        agreement_id=agreement.id,
+        token_type=token.token_type,
+        agreement_summary=agreement_summary,
         rendered_html=agreement.rendered_html or "",
-        status=agreement.status,
-        requires_otp=requires_otp,
-        return_url=token.return_url,
+        doula_name=doula_name,
+        otp_required=otp_required,
     )
 
 

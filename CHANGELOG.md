@@ -12,6 +12,14 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.15] — 2026-12-05
+
+### Fixed
+- Signing page showed "Link not available" for all clients: `get_signing_page` passed 5 wrong/extra fields to `SigningPageResponse(...)` and omitted 4 required ones (`token_type`, `agreement_summary`, `doula_name`, `otp_required`), causing a Pydantic `ValidationError` → HTTP 500. Fixed by fetching the provider's name, building `agreement_summary` from `merged_fields`, and constructing the response with the correct field names.
+- OTP verification endpoint accessed `body.otp_code` but `OtpVerifyRequest` declares the field as `code` — fixed to `body.code`.
+
+---
+
 ## [1.75.14] — 2026-12-05
 
 ### Fixed

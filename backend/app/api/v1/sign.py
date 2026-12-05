@@ -39,7 +39,7 @@ async def verify_otp(
     body: OtpVerifyRequest,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    await agreement_service.verify_otp(db=db, session_token_raw=token, otp_code=body.otp_code)
+    await agreement_service.verify_otp(db=db, session_token_raw=token, otp_code=body.code)
     return {"verified": True}
 
 
