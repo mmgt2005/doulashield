@@ -13,6 +13,19 @@ import NpiLookup from '@/components/ui/NpiLookup'
 import { Claim, Patient, Visit, VisitType } from '@/types/domain'
 import { VISIT_SLOTS, VISIT_GROUPS, getPrevSlotInGroup, getSlotConfig } from '@/lib/visit-config'
 
+/** Returns current gestational age in whole weeks, or null if due_date is absent. */
+function currentEGA(dueDateISO: string | null | undefined): number | null {
+  if (!dueDateISO) return null
+  const daysLeft = Math.round((new Date(dueDateISO).getTime() - Date.now()) / 86_400_000)
+  return Math.round((280 - daysLeft) / 7)
+}
+
+/** Returns whole weeks since birth date, or null if birth date is absent. */
+function weeksSinceBirth(birthDateISO: string | null | undefined): number | null {
+  if (!birthDateISO) return null
+  return Math.floor((Date.now() - new Date(birthDateISO).getTime()) / (7 * 86_400_000))
+}
+
 interface AgreementSummary {
   id: string
   status: string
@@ -35,6 +48,7 @@ interface EditFormData {
   latitude?: number
   longitude?: number
   medicaid_card_image_path?: string
+  due_date: string
   ma589_signed_date: string
 }
 
@@ -120,6 +134,7 @@ export default function ClientDetailPage() {
       address: patient.address ?? '',
       latitude: patient.latitude ?? undefined,
       longitude: patient.longitude ?? undefined,
+      due_date: patient.due_date ?? '',
       ma589_signed_date: patient.ma589_signed_date ?? '',
     })
     setSaveError(null)
@@ -154,6 +169,7 @@ export default function ClientDetailPage() {
           referring_provider_npi: data.referring_provider_npi || null,
           referring_provider_name: data.referring_provider_name || null,
           has_other_insurance: data.has_other_insurance ?? false,
+          due_date: data.due_date || null,
           ma589_signed_date: data.ma589_signed_date || null,
           ...(data.medicaid_card_image_path ? { medicaid_card_image_path: data.medicaid_card_image_path } : {}),
         },
@@ -251,6 +267,10 @@ export default function ClientDetailPage() {
             <div>
               <label className="block text-xs font-medium text-gray-600">Date of birth</label>
               <input {...register('date_of_birth')} type="date" className="mt-1 block w-full rounded border border-gray-300 px-3 py-1.5 text-sm sm:w-40" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-gray-600">Estimated due date <span className="font-normal text-gray-400">(optional)</span></label>
+              <input {...register('due_date')} type="date" className="mt-1 block w-full rounded border border-gray-300 px-3 py-1.5 text-sm sm:w-40" />
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600">
@@ -547,6 +567,36 @@ export default function ClientDetailPage() {
                   return { color: 'bg-amber-500', title: 'Claim submitted' }
                 })() : null
 
+                // Timing guidance — week label and soft EGA/postpartum dot
+                const rw = slot.recommendedWeeks
+                const weekLabel = rw
+                  ? slot.group === 'prenatal'
+                    ? `Wk ${rw.from}–${rw.to}`
+                    : `Wk ${rw.from}–${rw.to} postpartum`
+                  : null
+
+                let timingDot: { color: string; title: string } | null = null
+                if (rw && !complete) {
+                  if (slot.group === 'prenatal') {
+                    const ega = currentEGA(patient?.due_date)
+                    if (ega !== null) {
+                      const onTime = ega >= rw.from - 2 && ega <= rw.to + 2
+                      timingDot = onTime
+                        ? { color: 'bg-green-400', title: `On schedule · client is ~${ega} wks (typical: wk ${rw.from}–${rw.to})` }
+                        : { color: 'bg-amber-400', title: `Client is ~${ega} wks · typically done at wk ${rw.from}–${rw.to}` }
+                    }
+                  } else if (slot.group === 'postnatal') {
+                    const laborVisit = visitMap.get('labor' as VisitType)
+                    const weeks = weeksSinceBirth(laborVisit?.visit_date ?? null)
+                    if (weeks !== null) {
+                      const onTime = weeks >= rw.from - 1 && weeks <= rw.to + 1
+                      timingDot = onTime
+                        ? { color: 'bg-green-400', title: `On schedule · baby is ~${weeks} wk${weeks !== 1 ? 's' : ''} old (typical: wk ${rw.from}–${rw.to})` }
+                        : { color: 'bg-amber-400', title: `Baby is ~${weeks} wk${weeks !== 1 ? 's' : ''} old · typically done at wk ${rw.from}–${rw.to} postpartum` }
+                    }
+                  }
+                }
+
                 return (
                   <Link
                     key={slot.visitType}
@@ -588,12 +638,21 @@ export default function ClientDetailPage() {
                           title={claimDot.title}
                         />
                       )}
+                      {timingDot && !claimDot && (
+                        <span
+                          className={`ml-auto h-2 w-2 shrink-0 rounded-full ${timingDot.color}`}
+                          title={timingDot.title}
+                        />
+                      )}
                     </div>
                     {complete && visit?.visit_date && (
                       <p className="mt-0.5 text-xs text-gray-400">{visit.visit_date}</p>
                     )}
                     {inProgress && (
                       <p className="mt-0.5 text-xs text-amber-600">In progress</p>
+                    )}
+                    {weekLabel && !complete && !inProgress && (
+                      <p className="mt-0.5 text-xs text-gray-400">{weekLabel}</p>
                     )}
                   </Link>
                 )

@@ -18,6 +18,7 @@ const schema = z.object({
   email: z.string().email('Invalid email address').optional().or(z.literal('')),
   mco: z.string().optional(),
   date_of_birth: z.string().optional(),
+  due_date: z.string().optional(),
   policy_group: z.string().optional(),
   referring_provider_name: z.string().optional(),
   has_other_insurance: z.boolean().default(false),
@@ -151,6 +152,16 @@ export default function NewClientPage() {
           <input
             {...register('date_of_birth')}
             id="date_of_birth"
+            type="date"
+            className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:w-48"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="due_date" className="block text-sm font-medium text-gray-700">Estimated due date <span className="text-gray-400">(optional)</span></label>
+          <input
+            {...register('due_date')}
+            id="due_date"
             type="date"
             className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:w-48"
           />

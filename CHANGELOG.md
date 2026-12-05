@@ -12,6 +12,16 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.26] — 2026-12-05
+
+### Added
+- **Gestational week guidance on visit cards**: Each prenatal and postnatal visit card now shows the handbook's recommended week range (e.g., "Wk 16–24" for Prenatal 2, "Wk 1–2 postpartum" for Postnatal 2). These are purely informational — no visits are blocked.
+- **Soft timing indicators**: When a client's due date is set, a small green dot (on schedule) or amber dot (outside typical window) appears on each incomplete prenatal visit card, with a tooltip showing the client's current gestational age. For postnatal visits, the same indicator uses the birth date from the Labor visit record.
+- **Estimated due date field**: Added optional "Estimated due date" date input to the new-client form and the client profile edit form. Due date is used only to calculate the timing indicators; it is never required.
+- Added `due_date` column to `patients` table (Alembic migration 0083, nullable).
+
+---
+
 ## [1.75.25] — 2026-12-05
 
 ### Documentation

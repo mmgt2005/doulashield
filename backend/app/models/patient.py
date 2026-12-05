@@ -33,6 +33,7 @@ class Patient(Base):
     policy_group: Mapped[str | None] = mapped_column(String, nullable=True)
     eligibility_status: Mapped[str | None] = mapped_column(String, nullable=True)
     eligibility_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     ma589_signed_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     ma589_status: Mapped[str | None] = mapped_column(String, nullable=True)
     ma589_file: Mapped[str | None] = mapped_column(String, nullable=True)
