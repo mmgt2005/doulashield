@@ -69,6 +69,10 @@ export default function ClientAgreementPage() {
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
 
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null)
+  const [loadingPdf, setLoadingPdf] = useState(false)
+  const [pdfError, setPdfError] = useState<string | null>(null)
+
   const headers = { Authorization: `Bearer ${getAccessToken()}` }
   const base = process.env.NEXT_PUBLIC_API_URL
 
@@ -158,6 +162,29 @@ export default function ClientAgreementPage() {
       await loadData()
     } catch {
       alert('Failed to end agreement.')
+    }
+  }
+
+  const handleViewPdf = async () => {
+    if (!activeAgreement) return
+    if (pdfBlobUrl) {
+      URL.revokeObjectURL(pdfBlobUrl)
+      setPdfBlobUrl(null)
+      return
+    }
+    setLoadingPdf(true)
+    setPdfError(null)
+    try {
+      const res = await axios.get(`${base}/api/v1/agreements/${activeAgreement.id}/pdf`, {
+        headers,
+        responseType: 'blob',
+      })
+      const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
+      setPdfBlobUrl(url)
+    } catch {
+      setPdfError('Could not load PDF.')
+    } finally {
+      setLoadingPdf(false)
     }
   }
 
@@ -302,7 +329,38 @@ export default function ClientAgreementPage() {
                 </button>
               </>
             )}
+            {activeAgreement.rendered_html && (
+              <button
+                onClick={handleViewPdf}
+                disabled={loadingPdf}
+                className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50 disabled:opacity-50"
+              >
+                {loadingPdf ? 'Loading…' : pdfBlobUrl ? 'Close PDF' : 'View PDF'}
+              </button>
+            )}
           </div>
+
+          {/* Inline PDF viewer */}
+          {pdfBlobUrl && (
+            <div className="border border-gray-200 rounded-lg overflow-hidden">
+              <div className="px-4 py-2 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+                <span className="text-sm font-medium text-gray-700">PDF Preview</span>
+                <button
+                  onClick={() => { URL.revokeObjectURL(pdfBlobUrl); setPdfBlobUrl(null) }}
+                  className="text-xs text-gray-500 hover:text-gray-700"
+                >
+                  Close
+                </button>
+              </div>
+              <iframe
+                src={pdfBlobUrl}
+                className="w-full"
+                style={{ height: '600px' }}
+                title="Agreement PDF"
+              />
+            </div>
+          )}
+          {pdfError && <p className="text-sm text-red-600">{pdfError}</p>}
 
           {/* Agreement */}
           {activeAgreement.rendered_html && (

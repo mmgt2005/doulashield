@@ -1,6 +1,6 @@
 {
   "name": "doulashield-frontend",
-  "version": "1.75.22",
+  "version": "1.75.23",
   "private": true,
   "scripts": {
     "dev": "next dev",

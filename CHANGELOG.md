@@ -12,6 +12,16 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.23] — 2026-12-05
+
+### Added
+- "View PDF" button now appears in the Agreement section for all agreement statuses (draft, doula signed, sent, viewed, fully signed), allowing the doula to preview the generated PDF at any stage.
+- Clicking "View PDF" renders the PDF inline in the page; clicking again (or "Close") dismisses it.
+- PDF served with `Content-Disposition: inline` so browsers display it in-tab.
+- "Download PDF" button remains available for fully signed agreements.
+
+---
+
 ## [1.75.22] — 2026-12-05
 
 ### Fixed
