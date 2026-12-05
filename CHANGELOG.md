@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.6] — 2026-12-05
+
+### Fixed
+- **CORS blocked on unhandled exceptions**: added a global `Exception` handler registered with FastAPI's `ExceptionMiddleware`. Unhandled Python exceptions now produce a 500 JSON response *inside* the middleware chain (through `ExceptionMiddleware`), so the response travels back through `AuditMiddleware`, `SecurityHeadersMiddleware`, and `CORSMiddleware` and receives CORS headers. Previously, unhandled exceptions propagated past all user middleware to Starlette's `ServerErrorMiddleware`, which used the original ASGI `send` with no CORS wrapper. The handler also logs the full traceback so Railway logs show the actual error.
+
+---
+
 ## [1.75.5] — 2026-12-05
 
 ### Fixed
