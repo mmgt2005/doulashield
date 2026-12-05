@@ -283,9 +283,14 @@ export default function ClientAgreementPage() {
               </button>
             )}
             {['sent', 'viewed'].includes(activeAgreement.status) && (
-              <button onClick={() => setShowSendModal(true)} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50">
-                Resend Link
-              </button>
+              <>
+                <button onClick={() => setShowSendModal(true)} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50">
+                  Resend Link
+                </button>
+                <button onClick={handleVoid} className="px-4 py-2 rounded border border-gray-300 text-gray-700 text-sm font-medium hover:bg-gray-50">
+                  Void
+                </button>
+              </>
             )}
             {activeAgreement.status === 'fully_signed' && (
               <>

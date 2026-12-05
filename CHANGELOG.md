@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.18] — 2026-12-05
+
+### Fixed
+- Void button was missing for agreements in `sent` and `viewed` status. Added Void button alongside "Resend Link" so doulas can void a sent agreement and regenerate it.
+
+---
+
 ## [1.75.17] — 2026-12-05
 
 ### Fixed
