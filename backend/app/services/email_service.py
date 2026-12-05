@@ -1500,31 +1500,43 @@ async def send_agreement_signed_copy(
     client_name: str,
     doula_name: str,
     provider_email: str | None,
+    pdf_bytes: bytes | None = None,
+    view_url: str | None = None,
 ) -> None:
     if not _configured():
         return
+    import base64
     resend.api_key = settings.RESEND_API_KEY
-    await asyncio.to_thread(
-        resend.Emails.send,
-        {
-            "from": settings.EMAIL_FROM,
-            "to": [client_email],
-            "subject": "Your Service Agreement is Fully Signed",
-            "html": f"""
+    view_link_html = (
+        f'<p style="margin:16px 0;"><a href="{view_url}" style="display:inline-block;padding:12px 24px;'
+        f'background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:600;">'
+        f'View signed agreement</a></p>'
+    ) if view_url else ""
+    client_params: dict = {
+        "from": settings.EMAIL_FROM,
+        "to": [client_email],
+        "subject": "Your Service Agreement is Fully Signed",
+        "html": f"""
 <!DOCTYPE html>
 <html>
 <body style="font-family: sans-serif; color: #1a1a1a; max-width: 480px; margin: 0 auto; padding: 24px;">
   <p style="font-size: 16px;">Hi {client_name},</p>
   <p>Great news — your service agreement with <strong>{doula_name}</strong> is now fully signed by both parties.</p>
-  <p>Keep this email for your records. If you have any questions, you can reach your doula at
+  {view_link_html}
+  <p>The signed agreement is also attached to this email as a PDF. Keep it for your records.</p>
+  <p>If you have any questions, you can reach your doula at
   {f'<a href="mailto:{provider_email}">{provider_email}</a>' if provider_email else 'the contact information they provided'}.</p>
   <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;">
   <p style="color:#9ca3af;font-size:12px;">Sent on behalf of {doula_name} via DoulaShield</p>
 </body>
 </html>
 """,
-        },
-    )
+    }
+    if pdf_bytes:
+        client_params["attachments"] = [
+            {"filename": "service-agreement.pdf", "content": base64.b64encode(pdf_bytes).decode()}
+        ]
+    await asyncio.to_thread(resend.Emails.send, client_params)
     if provider_email:
         await asyncio.to_thread(
             resend.Emails.send,

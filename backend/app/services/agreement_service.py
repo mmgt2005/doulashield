@@ -523,6 +523,7 @@ async def get_signing_page(
         rendered_html=agreement.rendered_html or "",
         doula_name=doula_name,
         otp_required=otp_required,
+        agreement_status=agreement.status,
     )
 
 
@@ -577,6 +578,29 @@ async def sign_as_client(
         await db.commit()
         await db.refresh(agreement)
 
+    # Create a long-lived view token so the client can re-open the signed agreement
+    view_token_raw = secrets.token_urlsafe(32)
+    view_token = AgreementSigningToken(
+        token=view_token_raw,
+        client_agreement_id=agreement.id,
+        token_type="link",
+        expires_at=datetime.now(timezone.utc) + timedelta(days=365),
+    )
+    db.add(view_token)
+    await db.commit()
+
+    from app.core.config import settings as _settings
+    view_url = f"{_settings.FRONTEND_ORIGIN}/sign/{view_token_raw}"
+
+    # Generate PDF for email attachment
+    pdf_bytes = None
+    try:
+        from app.services import pdf_service as _pdf_service
+        pdf_bytes = _pdf_service.render_agreement_pdf(agreement)
+    except Exception:
+        import logging as _logging
+        _logging.getLogger("doulashield").exception("PDF generation failed at signing")
+
     try:
         patient_result = await db.execute(select(Patient).where(Patient.id == agreement.patient_id))
         patient = patient_result.scalar_one_or_none()
@@ -593,6 +617,8 @@ async def sign_as_client(
                 client_name=client_name,
                 doula_name=doula_name,
                 provider_email=provider_email,
+                pdf_bytes=pdf_bytes,
+                view_url=view_url,
             )
     except Exception:
         import logging as _logging

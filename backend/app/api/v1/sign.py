@@ -50,6 +50,19 @@ async def sign_as_client(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> dict:
+    from fastapi import HTTPException
+    from app.models.client_agreement import ClientAgreement
+    from app.models.agreement_signing_token import AgreementSigningToken
+    from sqlalchemy import select as _select
+    _tok = (await db.execute(
+        _select(AgreementSigningToken).where(AgreementSigningToken.token == token)
+    )).scalar_one_or_none()
+    if _tok:
+        _agr = (await db.execute(
+            _select(ClientAgreement).where(ClientAgreement.id == _tok.client_agreement_id)
+        )).scalar_one_or_none()
+        if _agr and _agr.status == "fully_signed":
+            raise HTTPException(status_code=409, detail="Agreement already fully signed")
     agreement = await agreement_service.sign_as_client(
         db=db,
         token_raw=token,

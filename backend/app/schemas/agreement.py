@@ -109,6 +109,7 @@ class SigningPageResponse(BaseModel):
     rendered_html: str
     doula_name: str
     otp_required: bool
+    agreement_status: str
 
 
 class SignAsDoulaRequest(BaseModel):

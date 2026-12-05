@@ -304,10 +304,12 @@ export default function ClientAgreementPage() {
             )}
           </div>
 
-          {/* Agreement preview */}
-          {activeAgreement.rendered_html && ['draft', 'doula_signed'].includes(activeAgreement.status) && (
+          {/* Agreement */}
+          {activeAgreement.rendered_html && (
             <div className="bg-white border border-gray-200 rounded-lg">
-              <div className="px-4 py-3 border-b border-gray-100 text-sm font-medium text-gray-700">Agreement preview</div>
+              <div className="px-4 py-3 border-b border-gray-100 text-sm font-medium text-gray-700">
+                {activeAgreement.status === 'fully_signed' ? 'Signed agreement' : 'Agreement preview'}
+              </div>
               <div
                 className="p-4 prose prose-sm max-w-none max-h-96 overflow-y-auto text-sm text-gray-700"
                 dangerouslySetInnerHTML={{ __html: activeAgreement.rendered_html }}

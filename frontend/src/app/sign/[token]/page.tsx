@@ -20,6 +20,7 @@ interface SigningPageData {
   agreement_summary: AgreementSummary
   rendered_html: string
   doula_name: string
+  agreement_status: string
 }
 
 type PageStep = 'loading' | 'otp' | 'review' | 'signed' | 'error'
@@ -47,7 +48,11 @@ export default function PublicSigningPage() {
     axios.get<SigningPageData>(`${base}/api/v1/public/sign/${token}`)
       .then(res => {
         setData(res.data)
-        setStep(res.data.otp_required ? 'otp' : 'review')
+        if (res.data.agreement_status === 'fully_signed') {
+          setStep('signed')
+        } else {
+          setStep(res.data.otp_required ? 'otp' : 'review')
+        }
       })
       .catch(e => {
         const status = (e as { response?: { status?: number } })?.response?.status
@@ -112,13 +117,29 @@ export default function PublicSigningPage() {
   }
 
   if (step === 'signed') {
+    const isViewMode = data?.agreement_status === 'fully_signed'
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white px-4">
-        <div className="max-w-sm w-full text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto text-2xl">✓</div>
-          <h1 className="text-xl font-semibold text-gray-900">Agreement signed!</h1>
-          <p className="text-sm text-gray-600">You'll receive a copy by email shortly.</p>
-          <p className="text-sm text-gray-500">You can close this window.</p>
+      <div className="min-h-screen bg-white">
+        <div className="max-w-2xl mx-auto px-4 py-8 space-y-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 text-lg flex-shrink-0">✓</div>
+            <div>
+              <h1 className="text-lg font-semibold text-gray-900">Agreement fully signed</h1>
+              <p className="text-sm text-gray-500">
+                {isViewMode ? 'This agreement has been signed by both parties.' : 'You\'ll receive a copy by email shortly.'}
+              </p>
+            </div>
+          </div>
+          {data?.rendered_html && (
+            <div className="border border-gray-200 rounded-lg">
+              <div className="px-4 py-3 border-b border-gray-100 text-sm font-medium text-gray-700">Signed agreement</div>
+              <div
+                className="p-5 prose prose-sm max-w-none text-sm text-gray-700 max-h-[500px] overflow-y-auto"
+                dangerouslySetInnerHTML={{ __html: data.rendered_html }}
+              />
+            </div>
+          )}
+          {!isViewMode && <p className="text-sm text-gray-500 text-center">You can close this window.</p>}
         </div>
       </div>
     )

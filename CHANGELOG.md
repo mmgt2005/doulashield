@@ -12,6 +12,16 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.21] — 2026-12-05
+
+### Added
+- Signed agreement is now visible inline on the Agreement screen (doula dashboard) for all statuses, including `fully_signed`. The header reads "Signed agreement" once fully signed.
+- After client signs, a 365-day view token is created and included in the confirmation email as a "View signed agreement" button, letting the client re-open the signed document any time.
+- The signed agreement PDF is now attached to the client confirmation email (`service-agreement.pdf`).
+- Visiting the view link shows the full signed agreement in read-only mode. Attempting to sign a fully-signed agreement via its view link returns HTTP 409.
+
+---
+
 ## [1.75.20] — 2026-12-05
 
 ### Fixed
