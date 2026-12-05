@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.12] — 2026-12-05
+
+### Fixed
+- `POST /api/v1/agreements`: `IntegrityError: null value in column "template_version"` — `ClientAgreement` constructor now passes `template_version=template.version`
+
+---
+
 ## [1.75.11] — 2026-12-05
 
 ### Fixed

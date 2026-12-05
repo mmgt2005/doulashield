@@ -191,6 +191,7 @@ async def generate_agreement(
         patient_id=patient_id,
         provider_id=provider_id,
         nh_referral_id=nh_referral_id,
+        template_version=template.version if template else None,
         payment_type=payment_type,
         covered_services=covered_services or [],
         merged_fields=merged,
