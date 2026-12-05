@@ -29,6 +29,7 @@ def _to_read(patient: Patient) -> PatientRead:
         referring_provider_npi=patient.referring_provider_npi,
         referring_provider_name=patient.referring_provider_name,
         has_other_insurance=patient.has_other_insurance,
+        due_date=patient.due_date,
         ma589_signed_date=patient.ma589_signed_date,
         eligibility_status=patient.eligibility_status,
         eligibility_checked_at=patient.eligibility_checked_at,

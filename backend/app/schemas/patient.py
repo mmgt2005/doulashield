@@ -59,8 +59,8 @@ class PatientRead(BaseModel):
     referring_provider_npi: str | None
     referring_provider_name: str | None
     has_other_insurance: bool
-    due_date: date | None
-    ma589_signed_date: date | None
+    due_date: date | None = None
+    ma589_signed_date: date | None = None
     eligibility_status: str | None
     eligibility_checked_at: datetime | None
     is_active: bool
