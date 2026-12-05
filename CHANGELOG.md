@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.13] — 2026-12-05
+
+### Fixed
+- `POST /api/v1/agreements/{id}/send-signing-link`: `AttributeError: 'SendSigningLinkRequest' object has no attribute 'return_url'` — `SendSigningLinkRequest` schema now declares `return_url: str | None = None`
+
+---
+
 ## [1.75.12] — 2026-12-05
 
 ### Fixed

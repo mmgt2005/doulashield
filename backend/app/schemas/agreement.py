@@ -117,3 +117,4 @@ class SignAsDoulaRequest(BaseModel):
 
 class SendSigningLinkRequest(BaseModel):
     channel: str = "email"
+    return_url: str | None = None
