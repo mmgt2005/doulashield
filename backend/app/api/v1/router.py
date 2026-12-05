@@ -33,6 +33,7 @@ from app.api.v1.gmail import router as gmail_router
 from app.api.v1.schedule import router as schedule_router
 from app.api.v1.push import router as push_router
 from app.api.v1.oauth import router as oauth_router
+from app.api.v1.codes import router as codes_router
 from app.api.v1.agreements import router as agreements_router
 from app.api.v1.sign import router as sign_router
 from app.api.v1.integrations.referrals import router as nh_referrals_router
@@ -74,6 +75,7 @@ api_router.include_router(gmail_router)
 api_router.include_router(schedule_router)
 api_router.include_router(push_router)
 api_router.include_router(oauth_router)
+api_router.include_router(codes_router)
 api_router.include_router(agreements_router)
 api_router.include_router(sign_router)
 api_router.include_router(nh_referrals_router, prefix="/integrations/nh")

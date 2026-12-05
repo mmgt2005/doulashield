@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.9] — 2026-12-05
+
+### Fixed
+- **Service Agreement template shows no service checkboxes**: the settings page called `GET /api/v1/codes/services` which did not exist — service codes were only exposed under the NurturHer OAuth integration path. Added a public `GET /api/v1/codes/services` endpoint (no auth required) backed by the `service_codes` table so the agreement template builder can load the service list.
+
+---
+
 ## [1.75.8] — 2026-12-05
 
 ### Fixed
