@@ -12,6 +12,14 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.7] — 2026-12-05
+
+### Fixed
+- **Agreement readiness endpoint 500**: `AgreementTemplate` model has no `is_active` column; `get_latest_template` was crashing with `AttributeError` on every call to `GET /agreements/readiness/{patient_id}`. Removed the `is_active` filter and query by `created_at DESC` instead. Removed the dead "deactivate previous templates" logic from `save_template` for the same reason.
+- **NameError in exception handler**: `_unhandled_exception_handler` in `main.py` referenced `logger` which was not defined in that scope; replaced with `logging.getLogger("doulashield")`.
+
+---
+
 ## [1.75.6] — 2026-12-05
 
 ### Fixed
