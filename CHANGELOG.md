@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.10] — 2026-12-05
+
+### Fixed
+- **"Failed to generate agreement" crash**: `agreement_service.generate_agreement()` accessed `template.includes_labor_support` and `template.includes_insurance`, neither of which exist on the `AgreementTemplate` model. Corrected to `template.labor_support_included` (actual boolean column) and `bool(template.insurance_carrier_policy)` (nullable string column) respectively.
+
+---
+
 ## [1.75.9] — 2026-12-05
 
 ### Fixed

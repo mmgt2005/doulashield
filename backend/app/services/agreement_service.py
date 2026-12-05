@@ -177,9 +177,9 @@ async def generate_agreement(
         sections.append("Medicaid")
     else:
         sections.append("Private pay")
-    if template and template.includes_labor_support:
+    if template and template.labor_support_included:
         sections.append("labor_support")
-    if template and template.includes_insurance:
+    if template and bool(template.insurance_carrier_policy):
         sections.append("insurance")
 
     base_text = _load_base_text()
