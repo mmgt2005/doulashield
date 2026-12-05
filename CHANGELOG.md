@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.27] — 2026-12-05
+
+### Fixed
+- **Production crash**: `GET /api/v1/patients` and all patient endpoints returned HTTP 500 with a Pydantic `ValidationError` (`due_date Field required`) after migration 0083 added `due_date` to `PatientRead` without a default value. Fixed by adding `= None` defaults to `due_date` and `ma589_signed_date` in `PatientRead`, and passing `due_date` in the `_to_read()` service helper.
+
+---
+
 ## [1.75.26] — 2026-12-05
 
 ### Added
