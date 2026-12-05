@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.11] — 2026-12-05
+
+### Fixed
+- **"Could not create agreement" crash** (`null value in column "client_agreement_id"`): `generate_agreement()` added the new `ClientAgreement` to the SQLAlchemy session but did not flush before calling `_record_event`, so `agreement.id` was still `None`. Added `await db.flush()` after `db.add(agreement)` to assign the PK before creating the FK reference. Also removed a duplicate `db.add(AgreementEvent(...))` block and an unreachable post-commit orphan-fix block that were left over from an earlier incomplete attempt to work around this.
+
+---
+
 ## [1.75.10] — 2026-12-05
 
 ### Fixed
