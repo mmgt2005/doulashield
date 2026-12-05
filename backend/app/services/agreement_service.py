@@ -81,7 +81,7 @@ def _render_html(merged: dict, base_text: str, sections: list[str]) -> str:
 async def get_latest_template(db: AsyncSession, provider_id: uuid.UUID) -> Optional[AgreementTemplate]:
     result = await db.execute(
         select(AgreementTemplate)
-        .where(AgreementTemplate.provider_id == provider_id, AgreementTemplate.is_active.is_(True))
+        .where(AgreementTemplate.provider_id == provider_id)
         .order_by(AgreementTemplate.created_at.desc())
         .limit(1)
     )
@@ -93,19 +93,8 @@ async def save_template(
     provider_id: uuid.UUID,
     body: AgreementTemplateCreate,
 ) -> AgreementTemplate:
-    # Deactivate existing templates
-    existing = await db.execute(
-        select(AgreementTemplate).where(
-            AgreementTemplate.provider_id == provider_id,
-            AgreementTemplate.is_active.is_(True),
-        )
-    )
-    for tmpl in existing.scalars().all():
-        tmpl.is_active = False
-
     template = AgreementTemplate(
         provider_id=provider_id,
-        is_active=True,
         **body.model_dump(exclude_none=True),
     )
     db.add(template)
