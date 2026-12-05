@@ -12,6 +12,19 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.25] — 2026-12-05
+
+### Documentation
+- Updated MANUAL.md to cover all features added since v1.73.0 (9-month gap):
+  - **CAQH**: Corrected re-attestation cycle from 90 days to 120 days (every 4 months) in three places; fixed expiry warning threshold to 14 days
+  - **Availity**: Added in-app setup guide paragraph under credentialing settings
+  - **MCO Contracting**: Added Contract Review Checklist subsection
+  - **Documenting Visits**: Added "Topics for This Visit" tappable checklist panel; added OCR next-appointment pre-fill note; added Visit Notes removal note; added Printable Visit Handbook subsection
+  - **Service Agreements**: Added Agreement Status card on client profile; added Overview/Agreement tab navigation; added View PDF at all statuses (inline iframe); added Voiding a sent agreement; added client email with signed PDF attachment and 365-day view link
+  - **NurturHer**: Added OAuth connection flow ("Connecting Your Account" subsection) and Agreements hub page
+
+---
+
 ## [1.75.24] — 2026-12-05
 
 ### Fixed
