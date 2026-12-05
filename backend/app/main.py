@@ -852,6 +852,10 @@ elif _base.startswith("https://"):
 if settings.CORS_EXTRA_ORIGINS:
     _cors_origins.extend(o.strip() for o in settings.CORS_EXTRA_ORIGINS.split(",") if o.strip())
 
+logging.getLogger("doulashield").info("CORS allowed origins: %s", _cors_origins)
+
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(AuditMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
@@ -859,9 +863,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
-
-app.add_middleware(SecurityHeadersMiddleware)
-app.add_middleware(AuditMiddleware)
 
 app.include_router(api_router, prefix="/api/v1")
 

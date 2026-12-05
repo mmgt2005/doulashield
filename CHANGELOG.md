@@ -12,6 +12,14 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.5] — 2026-12-05
+
+### Fixed
+- **CORS headers missing on 500 responses**: moved `CORSMiddleware` to the outermost position in the middleware stack. Previously it was innermost, so when the route handler threw an exception, `BaseHTTPMiddleware` (used by `SecurityHeadersMiddleware` and `AuditMiddleware`) generated the error response before `CORSMiddleware`'s `send` wrapper could add the `Access-Control-Allow-Origin` header — causing the browser to report the 500 as a "CORS blocked" error instead of an HTTP error. CORS headers are now added to all responses including error ones.
+- **Startup log**: logs the final CORS allowed-origins list at startup for Railway log inspection.
+
+---
+
 ## [1.75.4] — 2026-12-04
 
 ### Infra
