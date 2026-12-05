@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.14] — 2026-12-05
+
+### Fixed
+- Agreement emails were never sent to clients: `send_signing_link` and `sign_as_client` both committed to the DB but never called any email function. Added `send_agreement_signing_link` and `send_agreement_signed_copy` to `email_service.py` and wired them into the two service functions. Client receives the signing link by email when doula clicks "Send"; both client and doula receive confirmation when the client signs. Email failures are caught and logged — they do not crash the endpoint.
+
+---
+
 ## [1.75.13] — 2026-12-05
 
 ### Fixed

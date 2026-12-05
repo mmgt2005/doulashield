@@ -19,6 +19,7 @@ from app.models.agreement_template import AgreementTemplate
 from app.models.client_agreement import ClientAgreement
 from app.models.nh_referral import NHReferral
 from app.models.patient import Patient
+from app.models.user import User
 from app.schemas.agreement import (
     AgreementTemplateCreate,
     ClientAgreementRead,
@@ -311,6 +312,29 @@ async def send_signing_link(
     _record_event(db, agreement_id, "system", old_status, "sent")
 
     await db.commit()
+
+    try:
+        patient_result = await db.execute(select(Patient).where(Patient.id == agreement.patient_id))
+        patient = patient_result.scalar_one_or_none()
+        provider_result = await db.execute(select(User).where(User.id == agreement.provider_id))
+        provider = provider_result.scalar_one_or_none()
+        if patient and patient.email:
+            from app.core.config import settings
+            from app.core.encryption import decrypt_field
+            from app.services import email_service
+            client_name = decrypt_field(patient.name_encrypted) if patient.name_encrypted else "there"
+            doula_name = (provider.full_name or "Your Doula") if provider else "Your Doula"
+            signing_url = f"{settings.FRONTEND_ORIGIN}/sign/{raw_token}"
+            await email_service.send_agreement_signing_link(
+                client_email=patient.email,
+                client_name=client_name,
+                signing_url=signing_url,
+                doula_name=doula_name,
+            )
+    except Exception:
+        import logging as _logging
+        _logging.getLogger("doulashield").exception("Failed to send signing link email")
+
     return raw_token
 
 
@@ -452,6 +476,28 @@ async def sign_as_client(
     token.used_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(agreement)
+
+    try:
+        patient_result = await db.execute(select(Patient).where(Patient.id == agreement.patient_id))
+        patient = patient_result.scalar_one_or_none()
+        provider_result = await db.execute(select(User).where(User.id == agreement.provider_id))
+        provider = provider_result.scalar_one_or_none()
+        if patient and patient.email:
+            from app.core.encryption import decrypt_field
+            from app.services import email_service
+            client_name = decrypt_field(patient.name_encrypted) if patient.name_encrypted else "there"
+            doula_name = (provider.full_name or "Your Doula") if provider else "Your Doula"
+            provider_email = provider.email if provider else None
+            await email_service.send_agreement_signed_copy(
+                client_email=patient.email,
+                client_name=client_name,
+                doula_name=doula_name,
+                provider_email=provider_email,
+            )
+    except Exception:
+        import logging as _logging
+        _logging.getLogger("doulashield").exception("Failed to send agreement signed copy email")
+
     return agreement
 
 

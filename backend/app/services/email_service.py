@@ -1453,3 +1453,96 @@ async def send_screenshare_invite(
 """,
         },
     )
+
+
+async def send_agreement_signing_link(
+    client_email: str,
+    client_name: str,
+    signing_url: str,
+    doula_name: str,
+) -> None:
+    if not _configured():
+        return
+    resend.api_key = settings.RESEND_API_KEY
+    await asyncio.to_thread(
+        resend.Emails.send,
+        {
+            "from": settings.EMAIL_FROM,
+            "to": [client_email],
+            "subject": f"Your Service Agreement from {doula_name} — Please Sign",
+            "html": f"""
+<!DOCTYPE html>
+<html>
+<body style="font-family: sans-serif; color: #1a1a1a; max-width: 480px; margin: 0 auto; padding: 24px;">
+  <p style="font-size: 16px;">Hi {client_name},</p>
+  <p>Your doula <strong>{doula_name}</strong> has prepared a service agreement for you to review and sign.</p>
+  <p style="margin: 28px 0;">
+    <a href="{signing_url}"
+       style="background:#2563eb;color:#fff;padding:12px 24px;border-radius:6px;
+              text-decoration:none;font-weight:600;font-size:15px;">
+      Review &amp; Sign Agreement &rarr;
+    </a>
+  </p>
+  <p style="color:#6b7280;font-size:13px;">
+    This link expires in <strong>7&nbsp;days</strong>. You can read the full agreement before signing.
+  </p>
+  <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;">
+  <p style="color:#9ca3af;font-size:12px;">Sent on behalf of {doula_name} via DoulaShield</p>
+</body>
+</html>
+""",
+        },
+    )
+
+
+async def send_agreement_signed_copy(
+    client_email: str,
+    client_name: str,
+    doula_name: str,
+    provider_email: str | None,
+) -> None:
+    if not _configured():
+        return
+    resend.api_key = settings.RESEND_API_KEY
+    await asyncio.to_thread(
+        resend.Emails.send,
+        {
+            "from": settings.EMAIL_FROM,
+            "to": [client_email],
+            "subject": "Your Service Agreement is Fully Signed",
+            "html": f"""
+<!DOCTYPE html>
+<html>
+<body style="font-family: sans-serif; color: #1a1a1a; max-width: 480px; margin: 0 auto; padding: 24px;">
+  <p style="font-size: 16px;">Hi {client_name},</p>
+  <p>Great news — your service agreement with <strong>{doula_name}</strong> is now fully signed by both parties.</p>
+  <p>Keep this email for your records. If you have any questions, you can reach your doula at
+  {f'<a href="mailto:{provider_email}">{provider_email}</a>' if provider_email else 'the contact information they provided'}.</p>
+  <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;">
+  <p style="color:#9ca3af;font-size:12px;">Sent on behalf of {doula_name} via DoulaShield</p>
+</body>
+</html>
+""",
+        },
+    )
+    if provider_email:
+        await asyncio.to_thread(
+            resend.Emails.send,
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [provider_email],
+                "subject": f"Client Signed Their Service Agreement — {client_name}",
+                "html": f"""
+<!DOCTYPE html>
+<html>
+<body style="font-family: sans-serif; color: #1a1a1a; max-width: 480px; margin: 0 auto; padding: 24px;">
+  <p style="font-size: 16px;">Hi {doula_name},</p>
+  <p><strong>{client_name}</strong> has signed their service agreement. The agreement is now fully executed.</p>
+  <p>You can view the signed agreement in your DoulaShield dashboard.</p>
+  <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;">
+  <p style="color:#9ca3af;font-size:12px;">The DoulaShield Team</p>
+</body>
+</html>
+""",
+            },
+        )
