@@ -1,6 +1,6 @@
 # DoulaShield User Manual
 
-**v1.31.0 · Last updated 2026-06-24**
+**v1.39.0 · Last updated 2026-06-26**
 
 This manual covers every provider-facing feature in DoulaShield. Read it start to finish once, then use the headings as a reference when you need a quick reminder.
 
@@ -12,7 +12,8 @@ This manual covers every provider-facing feature in DoulaShield. Read it start t
    - [Demo Mode — Practice Walkthrough](#demo-mode--practice-walkthrough)
 2. [Credentialing Status](#credentialing-status)
 3. [Managing Clients](#managing-clients)
-3. [Documenting Visits](#documenting-visits)
+4. [Schedule](#schedule)
+5. [Documenting Visits](#documenting-visits)
 4. [MA 91 Patient Signatures](#ma-91-patient-signatures)
 5. [Claims & Billing](#claims--billing)
    - [Submitting a Claim](#submitting-a-claim)
@@ -38,17 +39,62 @@ This manual covers every provider-facing feature in DoulaShield. Read it start t
 
 ### Finding This Manual Inside the App
 
-This manual is always one click away inside DoulaShield. At the bottom of the left sidebar, under the **Help** heading, click **User Manual** to open it as a styled page without leaving the app.
+This manual is always one click away inside DoulaShield. At the bottom of the left sidebar, under the **Help** heading, click **User Manual** to open it as a styled page without leaving the app. The same Help section also has a **Terms of Service** link where you can re-read the full agreement at any time.
 
 ### First Login & MFA Setup
 
 When your account is created, you receive a welcome email with your email address and a temporary password. On first login:
 
 1. Go to the DoulaShield login page and sign in with the credentials from the email.
-2. You will be prompted to set up multi-factor authentication (MFA). Open an authenticator app (Google Authenticator, Authy, or any TOTP app) and scan the QR code shown.
-3. Enter the 6-digit code from your app to confirm setup. MFA is required on every login going forward.
+2. **Terms of Service** — before you can access any page, you are shown the full DoulaShield Terms of Service. Scroll to the bottom of the document, check "I have read and agree to the DoulaShield Terms of Service," then click **I Agree & Continue**. This is a one-time step; you will not be shown the ToS again on subsequent logins.
+3. You will be prompted to set up multi-factor authentication (MFA). Open an authenticator app (Google Authenticator, Authy, or any TOTP app) and scan the QR code shown.
+4. Enter the 6-digit code from your app to confirm setup. MFA is required on every login going forward.
 
 If your temporary password no longer works, use **Forgot password?** on the login page to request a reset link.
+
+### Onboarding Tour
+
+After you accept the Terms of Service, a short guided tour starts automatically. It highlights the key areas of the platform — the sidebar, your enrollment status, the clients list, and your settings fields — with a dimmed overlay and a tooltip next to each element. The tour navigates between pages on your behalf.
+
+- Click **Next →** to advance, **← Back** to revisit a step, or **Skip tour** (top-right of the tooltip) to dismiss immediately.
+- The tour is shown once per account. It will not appear again after you complete or skip it.
+
+### "Get Started" Checklist
+
+After the tour, a **Get Started** card appears at the top of your Dashboard. It tracks the five setup tasks you must complete before you can submit claims:
+
+| Task | Where |
+|---|---|
+| Enter your NPI number | Settings → Billing provider information |
+| Set your billing name & address | Settings → Billing provider information |
+| Draw your provider signature | Settings → Billing Credentials |
+| Set your PA zone & counties | Settings → PA HealthChoices Zone |
+| Add MCO contracts | Settings → MCO Contracts |
+
+Each item is a link that scrolls directly to the relevant section in Settings. A thin progress bar shows how many tasks are done. The card disappears automatically once all five are complete.
+
+If you want to hide the card before completing everything, click **Dismiss** in the card header. You can always complete the remaining items later via the Settings page.
+
+### Browser Notifications
+
+DoulaShield can send you real-time browser notifications so you hear about important events without needing to keep the app tab open. A few seconds after you log in, your browser will ask whether to allow notifications. Click **Allow** to opt in. You can change this at any time in your browser's site settings.
+
+Once enabled, you will receive notifications for:
+
+| Event | When it fires |
+|---|---|
+| **Visit in 1 hour** | 60 minutes before a scheduled visit starts |
+| **Visit in 30 minutes** | 30 minutes before a scheduled visit starts |
+| **Claim approved** | A claim status check returns an approved/paid result from Availity |
+| **Claim denied** | A claim status check returns a denied or rejected result — prompts you to review for resubmission |
+| **SOAP note not submitted** | Daily at 09:00 UTC when a visit ended 2–26 hours ago without any SOAP note content |
+| **MA 91 signature pending** | Daily at 09:15 UTC when a visit ended without a collected client MA 91 signature |
+| **Prior authorization expiring** | Daily when a prior authorization's end date is within 30 days |
+| **Enrollment stage complete** | Your DoulaShield enrollment specialist marks a stage complete (PCB, NPPES, PROMISe™, or MCO) |
+| **CAQH attestation due** | Daily reminder when your CAQH re-attestation (every 120 days) is due within 30 days |
+| **Filing deadline approaching** | Daily reminder when an open claim is nearing the 180-day filing deadline |
+
+Clicking a notification opens DoulaShield directly to the relevant page. Notifications require an up-to-date browser (Chrome 50+, Firefox 44+, Edge 17+, Safari 16+).
 
 ### Setting Up Your Provider Profile
 
@@ -75,6 +121,8 @@ DoulaShield submits claims electronically through Availity for most MCOs. Each p
 4. A **Connected ✓** badge appears once the credentials are saved.
 
 Without Availity credentials, you can still download CMS 1500 PDFs and submit manually.
+
+> **In-app setup guide:** The **Settings → Availity** screen includes a collapsible **"How to get these credentials"** guide with step-by-step instructions for applying for Availity API access and completing payer enrollment for each supported PA Medicaid MCO. Expand this section if you are setting up Availity for the first time.
 
 ### Setting Your Telehealth Meeting Link
 
@@ -109,7 +157,7 @@ The main Dashboard (first page after login) shows alert banners at the top whene
 
 | Banner | Appears when | What to do |
 |---|---|---|
-| CAQH attestation | ≤14 days to 90-day re-attestation deadline | Re-attest at proview.caqh.org, then update **Settings → CAQH Attestation** |
+| CAQH attestation | ≤14 days to 120-day re-attestation deadline | Re-attest at proview.caqh.org, then update **Settings → CAQH Attestation** |
 | PROMISe™ re-enrollment | ≤90 days to 5-year re-enrollment deadline | Re-enroll at promise.dhs.pa.gov, then update **Settings → PROMISe™ Re-enrollment** |
 | PCB Perinatal Certification | ≤60 days to 2-year renewal deadline | Renew at pacertboard.org, then update **Settings → PCB Perinatal Certification** |
 | Liability insurance | ≤30 days to policy expiry | Renew your policy, then update **Settings → Liability Insurance** |
@@ -147,6 +195,7 @@ The first time you open the Enrollment Status page you will be asked to read and
 **What you can do on this page:**
 - Read the task list for each stage — each task includes a description of exactly what document to gather and what it must show
 - See which tasks are complete, in progress, or not yet started
+- Fill in your PCB application info directly in DoulaShield (see below) and download a pre-filled PDF
 - Upload documents for any task that isn't yet complete (PDF, JPEG, or PNG, up to 20 MB per file)
 - View documents you've already uploaded by clicking the filename chip under each task
 
@@ -155,6 +204,8 @@ The first time you open the Enrollment Status page you will be asked to read and
 - Advance you to the next stage
 - Record completion dates (PCB certificate date, NPI number, PROMISe™ enrollment date, etc.)
 
+**PROMISe™ enrollment tasks (Stage 2):** The two PROMISe™ tasks — Medicaid (Type 13) and CHIP (Type 130) — show a short status message rather than the full admin portal instructions. When either task is in progress, you will see a note that your enrollment specialist is completing the application and that you will be contacted by screen-share when it is time for your final attestation step (a step only you can complete). When the task is marked complete, the ATN (Application Tracking Number) assigned by DHS appears below the task — this is the tracking token you can reference if you want to check your application status.
+
 **Uploading a document:**
 1. Click **+ Upload Document** under the relevant task
 2. Select a PDF, JPEG, or PNG file (max 20 MB)
@@ -162,6 +213,121 @@ The first time you open the Enrollment Status page you will be asked to read and
 4. The task status automatically changes from "not started" to "in progress" on your first upload
 
 Tabs at the top of the page (PCB Certification · NPPES / NPI Setup · Enrollment — Stage 2 · MCO Contracting — Stage 3) are enabled only for stages your agency has opened for you. Disabled tabs mean that stage hasn't been started yet.
+
+### PCB Application Info & Pre-filled Download
+
+The first task on your PCB Certification stage — **PCB Application Info** — has an inline form where you enter your personal details exactly as they should appear on your PCB application:
+
+- Full legal name (as it should appear on your certificate)
+- Mailing address, phone, and email
+- Gender, race/ethnicity, and primary language
+- Doula type (Birth, Postpartum, Perinatal, or Other)
+
+Click **Save Info** to store your answers.
+
+#### Secure Information (SSN, Date of Birth, Tax ID)
+
+Below the standard fields is an amber **Secure Information** section for sensitive identifiers. These are stored encrypted and never written to logs or unencrypted storage:
+
+- **Social Security Number** — enter either your last 4 digits or your full 9-digit SSN. Only the last 4 digits appear on the pre-filled PDF. If a value is already saved, the label shows the last 4 digits on record (e.g. "ending ••••1234") and you can update it at any time.
+- **Date of Birth** — stored encrypted and used to populate the DOB field on the pre-filled PCB application PDF.
+- **Tax ID / EIN** — optional. Agencies may use this for 1099 reporting. Leave blank if not applicable.
+
+Click **Save Secure Info** after entering any of these fields. Because SSN is shown as a password input it is never displayed in plaintext on screen.
+
+Once both sections are saved, click **↓ Download Pre-filled Application** to download a PDF with pages 6–8 of the PCB application pre-populated with your info, plus a live checklist of your task statuses. Print the pre-filled sheet, sign pages 12–13, take page 14 to a notary (a UPS Store, bank branch, or public library works), and submit the complete PDF package to PCB.
+
+A link to the blank official PCB application is also available on the page if you need it for reference.
+
+**PCB tasks on both pathways include:**
+- Your application info form (completed above)
+- Training certificates or experience documentation, CPR cert, client evaluations
+- **Notarized Acknowledgements & Release** — page 14 must be signed in front of a notary public. Electronic notarization is not accepted.
+- **Submit Application + Pay $50 Fee** — email the complete PDF to info@pacertboard.org with a $50 check or payment per PCB's current instructions. Note your submission date in the task notes.
+
+**Downloadable forms on task cards:**
+Each client evaluation task shows a **Download PCB Client Evaluation Form →** link so you can print the official form and give it to your client to complete. Each letter of recommendation task (experienced pathway) shows a **Download Recommendation Letter Template →** link — a fill-in PDF you can hand to clients to guide them in writing their letter. Both links open the document in a new tab.
+
+### 5-Year Work History Bio-Builder
+
+The **5-Year Work History** task in your MCO Contracting stage includes an AI-powered tool that turns your rough notes into a state-compliant work history table — no resume required.
+
+#### Before you start (about 40 minutes total)
+
+Click **"Before You Start — How to Gather Your Work History"** to expand the four prep steps:
+
+1. **Audit Digital Financial Trails** (~15 min) — Log into TurboTax, TaxSlayer, or IRS.gov and pull W-2s or 1099s for the past 5 years. For private-pay work, search Stripe, PayPal, or bank statements for recurring client deposits to pin down the months you were actively working.
+2. **Scrape Birth Platforms & Calendars** (~15 min) — Check your history on DoulaMatch or local collective directories. Search Google Calendar or Apple Calendar for "birth," "prenatal," "postpartum," or "client" to find exact start and end dates for contract blocks.
+3. **Map Out the Gaps** (~10 min) — Identify any months where no formal employment or active clients occurred. Note the reason — PA Medicaid rejects applications with unexplained gaps over 30 days.
+4. **Execute the Brain Dump** (~5 min) — Don't worry about formatting. Write a messy chronological list of dates, organization names (or "Independent Practice"), addresses, and what you did. Then paste it into the text box below the prep steps.
+
+#### Generating your work history
+
+After pasting your notes, click **Generate Work History with AI**. DoulaShield sends your text to an AI and returns:
+
+- A formatted table with columns: Start Date, End Date, Employer/Organization Name, Address, Job Title, Description of Duties — in reverse chronological order covering the past 5 years.
+- A **Gap Log** (amber box) listing any periods over 30 days with a plain-English explanation for each gap.
+
+The result is saved automatically. If you close the page and come back, your table is still there.
+
+To save your notes without regenerating (for example, mid-session), click **Save Notes** below the text box. Your text is preserved so you can pick up later without losing your work.
+
+To revise your notes and regenerate, click **Edit / Regenerate** — your original text reappears in the text box ready to edit. Click **Save Notes** again if you want to save the revised text before running the AI.
+
+Once you are satisfied with the AI output, upload your final signed PDF work history document using the **+ Upload Document** button below the table.
+
+### Resume / CV Generator
+
+The **Resume / CV** task in your MCO Contracting stage includes an AI-powered tool that generates a professional credentialing resume ready for MCO applications — no writing required.
+
+#### What you need to enter
+
+The form has four fields:
+
+- **Full Name** — your name as it should appear at the top of the resume
+- **Certifications & Credentials** — list each credential on a new line (e.g., "PCB Certified Perinatal Doula — issued Jan 2024", "CPR/AED — expires Dec 2025")
+- **Work History Summary** — paste or type your work history in plain language. You can paste your AI-generated work history table from the 5-Year Work History task, or write freeform notes. The AI will organize and format it.
+- **Care Philosophy** — one or two sentences about your approach to doula care. This appears at the bottom of the resume as a personal statement. Leave blank if you prefer not to include one.
+
+Click **Save Draft** at any time to preserve what you have entered without running the AI.
+
+#### Generating and downloading your resume
+
+Click **Generate Resume with AI**. DoulaShield formats your inputs into a structured resume with:
+
+- A credentials header (name + credentials line)
+- Professional summary
+- Certifications table (credential, date issued, expiry if applicable)
+- Work experience table
+- Education list
+- Skills section
+- Care philosophy statement (if provided)
+
+The structured preview appears immediately on screen. Click **↓ Download Resume PDF** to download a print-ready PDF formatted for MCO credentialing submissions.
+
+To make changes, click **Edit / Regenerate** — your original inputs reappear so you can update any field and run the AI again. Click **Save Draft** to save edits before regenerating.
+
+### MCO Contracting Tasks
+
+Your MCO Contracting stage (Stage 3) includes a separate task for each Managed Care Organization (MCO) you will be contracted with. Each task shows its name and status badge (Not Started / In Progress / Complete).
+
+The detailed enrollment steps for each MCO are managed by your billing admin or DoulaShield staff. You will see the task status update as your agency works through the process on your behalf. If you have questions about the status of a specific MCO contract, contact your billing admin directly.
+
+### MCO Contract Review Checklist
+
+Before signing an MCO contract, a collapsible reference checklist appears at the top of the **MCO Contracting** tab. Use it to verify:
+
+- Your NPI and billing NPI are listed correctly
+- Service codes and PA Medicaid rates match current fee schedules
+- Service counties match your practice area
+- Timely-filing deadline (typically 90–180 days)
+- Re-credentialing cycle and notice requirements
+- Termination notice period
+- Any exclusivity clauses that restrict other MCO contracts
+- Prior authorization requirements for each service code
+- Claims submission channel (Availity EDI, portal, or paper)
+
+The checklist is collapsible and does not block any workflow — it is a reference card only.
 
 ---
 
@@ -227,6 +393,47 @@ The client overview shows three grids: **Prenatal Visits** (6 slots), **Labor** 
 
 ---
 
+## Schedule
+
+The **Schedule** page (sidebar → Schedule) shows all your visits for the current week across every client, grouped by day. Use it to plan upcoming visits and see your workload at a glance.
+
+### Viewing Your Week
+
+The page opens on the current week (Monday–Sunday). Use the **←** and **→** buttons to navigate to previous or future weeks. Click **Today** to jump back to the current week.
+
+Each visit card shows:
+- **Visit type** — e.g., Prenatal 2, Labor, Postnatal 1
+- **Client name**
+- **Planned time** (if set) and a status badge
+
+Status badges:
+| Badge | Meaning |
+|---|---|
+| Blue — time shown | Scheduled, not yet started |
+| Amber — In progress | Visit started but not ended |
+| Green — Done | Visit ended |
+
+Click any card to open that visit's form directly.
+
+The schedule shows visits that have a planned time (`scheduled_at`), a visit date, or a recorded start time. A visit with none of those fields does not appear on the schedule until you set a planned time or start the visit.
+
+### Pre-scheduling a Visit
+
+To add a visit to your schedule before you go:
+
+1. Open the client → click the visit slot (e.g., Prenatal 3).
+2. At the top of the form, find **Planned date & time (optional)**.
+3. Pick a date and time using the date/time picker.
+4. Scroll down and click **Save visit** (or any other save action).
+
+The visit now appears on the Schedule page for that day. The planned time field is hidden once you click Start Visit — at that point the actual start time takes over.
+
+### Today's Visits (Dashboard Widget)
+
+If you have any visits scheduled or started today, a **Today's Visits** card appears on your Dashboard above the Clients and Reports links. Each row shows the visit label, client name, and time (or "In progress" / "Done" if the visit is underway). Click a row to open the visit form. The widget is hidden when there are no visits today.
+
+---
+
 ## Documenting Visits
 
 ### The 13-Visit Schedule
@@ -242,6 +449,9 @@ Pennsylvania Medicaid covers exactly 13 visits per client:
 Crisis and bereavement visits are separate — capped at 2 per year — and billed at a different rate (see Reference section).
 
 ### Starting a Visit
+
+**Pre-scheduling (optional):**
+If you know when the visit will happen, set the **Planned date & time** field at the top of the visit form before you arrive. This makes the visit appear on your Schedule page. The field disappears once the visit is started.
 
 **In-person:**
 Open the visit form and click **Start Visit**. The app records a timestamp and your GPS coordinates. If you are more than 500 feet from the client's address, an amber warning appears. You can still proceed — the warning is informational only. If you are meeting at a different location (clinic, hospital), enter the location in the text box that appears.
@@ -279,6 +489,32 @@ These visits bill at a different rate (T1032 / U9 / $175 — see Reference secti
 Within the prenatal group and within the postnatal group, visits must be completed in order. You cannot start Prenatal 2 until Prenatal 1 is ended. Locked slots show a padlock icon and "Complete [previous visit] first" with a link.
 
 The Labor slot has no prerequisite. Postnatal 1 is not blocked by Labor.
+
+### Topics for This Visit
+
+Every prenatal and postnatal visit form shows a collapsible **Topics for this visit** panel near the top of the page. It lists the recommended discussion topics for that visit type, drawn from the printed visit handbook.
+
+Tap any topic to check it off as you cover it during the visit. Your checked state is saved on this device and cleared automatically when you save the visit. Crisis and Loss visits do not show the panel.
+
+### Scanning a Handbook Page
+
+After completing a paper visit sheet, you can scan it back into DoulaShield to auto-fill the SOAP fields:
+
+1. On the visit form, tap **Scan Handbook Page**.
+2. Point your camera at the completed sheet. DoulaShield reads your handwritten notes and fills the Subjective, Objective, Assessment, and Plan fields automatically.
+3. Review the filled fields and correct anything the scan missed before saving.
+
+**Next appointment pre-fill:** If the handbook sheet has a **Next Appointment Date** field filled in at the bottom, DoulaShield reads it after the scan. A green banner appears offering a one-tap link to pre-fill the scheduled date on the next visit slot — tap it to navigate directly to that visit with the date already entered.
+
+> **Note:** The free-text Visit Notes box was removed in a recent update. SOAP fields are now the only text input for all prenatal, postnatal, and crisis/loss visit types.
+
+### Printable Visit Handbook
+
+DoulaShield includes a 15-page printable handbook covering all 14 visit types (Prenatal 1–6, Labor, Postnatal 1–6, and a cover page). Each sheet lists the recommended topics and SOAP field labels for that visit.
+
+**Print the full handbook:** On any client's profile page, click **Print Handbook**. The handbook opens in a new tab pre-filled with the client's name, date of birth, and MCO. Use your browser's print dialog to print or save as PDF. Bring the printed copy to visits so the client can follow along or take notes.
+
+**Print a single visit sheet:** On a visit's documentation page, click **Print Visit Sheet** to open only the sheet for that visit type (e.g., Prenatal 2 only). Useful when you have already printed the full handbook and only need a replacement sheet.
 
 ---
 
@@ -452,6 +688,24 @@ Reminder emails show the patient's initials (e.g., J.D.) rather than their full 
 
 Go to **Reports** in the sidebar for an at-a-glance view of your practice performance.
 
+### Filtering by Date Range
+
+A row of preset buttons appears below the page title. Click any preset to scope all stats to that window:
+
+| Preset | What it covers |
+|---|---|
+| **This Month** | 1st of the current month through today |
+| **Last Month** | Full prior calendar month |
+| **Last 3 Months** | Rolling 3 months back from today |
+| **Last 6 Months** | Rolling 6 months back from today |
+| **Last 180 Days** | The PA Medicaid timely-filing window |
+| **Year to Date** | January 1 of the current year through today |
+| **Last Year** | Full prior calendar year (Jan 1 – Dec 31) |
+| **All Time** | No date filter — full history (default) |
+| **Custom** | Enter a From and To date manually |
+
+When a date range is active, the active window appears as a subtitle under the page title (e.g., `2026-01-01 → 2026-06-30`). The **Clients** card and the claim-deadline warnings on your main Dashboard always show all-time totals regardless of the selected range.
+
 ### Stats Cards
 
 Three cards at the top:
@@ -509,7 +763,7 @@ Access Settings from the sidebar. Changes save when you click **Save settings**.
 
 ### CAQH ProView Attestation
 
-CAQH ProView is the credential database used by all PA MCOs to verify provider enrollment. You must re-attest your profile every 90 days. Missing the deadline risks removal from MCO directories, which blocks reimbursement.
+CAQH ProView is the credential database used by all PA MCOs to verify provider enrollment. You must re-attest your profile every **120 days** (every 4 months). Missing the deadline risks removal from MCO directories, which blocks reimbursement.
 
 **Workflow:**
 1. Log in at [proview.caqh.org](https://proview.caqh.org) and complete re-attestation.
@@ -525,7 +779,7 @@ PA DHS requires every enrolled provider to re-enroll in PROMISe™ every **5 yea
 **Workflow:**
 1. Log in at [promise.dhs.pa.gov](https://promise.dhs.pa.gov) and complete the re-enrollment application.
 2. Return to DoulaShield **Settings → PROMISe™ Re-enrollment** and update **Last enrolled on** to the date you submitted your re-enrollment.
-3. The expiry preview updates immediately — green means more than 90 days remaining, amber means 90 days or fewer, red means overdue.
+3. The expiry preview updates immediately — green means more than 14 days remaining, amber means 14 days or fewer, red means overdue.
 
 **Reminders:** DoulaShield automatically emails you at 365, 180, 90, 30, 14, 7, and 0 days before expiry, and daily for the first 7 days after expiry. The 1-year and 6-month reminders give you lead time to gather documentation, since the PA DHS review process can take several weeks. If the dashboard shows an amber or red PROMISe™ banner, begin the re-enrollment process immediately to avoid FFS billing disruption.
 
@@ -606,3 +860,99 @@ Pennsylvania divides HealthChoices into four geographic zones. Select yours in *
 | **Northeast/Northwest** | Cameron, Clarion, Clearfield, Crawford, Elk, Erie, Forest, Jefferson, McKean, Mercer, Potter, Venango, Warren |
 
 If you are unsure which zone covers your counties, contact your Medicaid managed care coordinator or refer to the PA Department of Human Services HealthChoices documentation.
+
+---
+
+## Service Agreements
+
+DoulaShield can generate, send, and store signed doula service agreements for each client.
+
+### Setting Up Your Agreement Template
+
+1. Go to **Settings → Service Agreement**.
+2. Fill in your standard terms: services offered, prenatal/postpartum visit counts, on-call window, contact hours, response time, payment schedule, refund terms, backup doula details, etc.
+3. For Medicaid clients the template inserts the client's MCO plan and covered services automatically. For private-pay clients, enter your fee schedule and accepted payment methods.
+4. Click **Save template**. Your template becomes the basis for every new agreement until you update it.
+
+### Agreement Status at a Glance
+
+On any client's main profile page, a compact **Service Agreement** card shows the current agreement status (e.g., "Draft — sign as doula," "Sent to client," "Fully signed · 2026-11-30") and a **View** or **Set up** link. Click it to open the Agreement tab directly.
+
+The client profile and the Agreement page both show an **Overview / Agreement** tab row so you can switch between them at any time.
+
+### Generating an Agreement for a Client
+
+1. Open the client's profile and click the **Agreement** tab (or click **Set up →** from the status card).
+2. DoulaShield checks that your template and the client's profile are complete. Any missing fields are listed with links to fix them.
+3. Click **Generate Agreement**. The agreement is prefilled from your template and saved as a draft.
+
+### Signing as the Doula
+
+1. On the agreement draft, click **Sign as Doula**.
+2. Type your legal name exactly to apply your electronic signature.
+3. The agreement moves to **Doula Signed** status.
+
+### Sending to the Client
+
+1. Click **Send to Client** to generate a secure signing link (valid 7 days).
+2. Share the link by text or email. The client opens a mobile-friendly page, reads the agreement, types their name, and submits.
+3. Once signed, both parties receive a confirmation. The agreement status changes to **Fully Signed**.
+
+### Viewing and Downloading the PDF
+
+A **View PDF** button appears in the action bar for every agreement status — draft, doula signed, sent, viewed, and fully signed. Click it to render the agreement PDF inline on the page without leaving DoulaShield. The PDF reflects the current state: unsigned agreements show the populated fields; signed agreements include the timestamps.
+
+Click **Close PDF** (or **View PDF** again) to dismiss the inline viewer. For fully signed agreements a separate **Download PDF** button is also available to save a copy to your device.
+
+### Voiding a Sent Agreement
+
+If you need to cancel an agreement that has already been sent to the client, click **Void** (shown alongside "Resend Link" in the `sent` and `viewed` states). The client's signing link becomes invalid immediately. You can then generate a new draft if the terms need to be revised.
+
+### Client Receives Signed Agreement by Email
+
+After the client signs, they automatically receive a confirmation email containing:
+
+- The signed agreement as a **PDF attachment** (`service-agreement.pdf`)
+- A **"View signed agreement"** button linking to a read-only version of the document, valid for one year
+
+### Agreement Statuses
+
+| Status | Meaning |
+|---|---|
+| `draft` | Generated but not yet signed by doula |
+| `doula_signed` | Doula has signed; awaiting client |
+| `sent` | Client signing link has been sent |
+| `fully_signed` | Both parties have signed |
+| `voided` | Cancelled before full execution |
+| `amended` | Terms updated after initial signing |
+| `ended` | Services concluded; agreement closed |
+
+---
+
+## NurturHer Referrals
+
+If your practice is connected to NurturHer, new client referrals arrive automatically in DoulaShield.
+
+### Connecting Your Account
+
+If you work with clients referred through NurturHer, you first need to connect your DoulaShield account:
+
+1. NurturHer will send you an invitation link. Click it to reach the DoulaShield sign-up or log-in page with your information pre-filled.
+2. Create your account (or log in if you already have one). You are taken to the **NurturHer Authorization** screen.
+3. Review the permissions NurturHer is requesting (read your profile, create clients, view agreement status). Click **Approve** to connect or **Deny** to cancel.
+4. After approval you are redirected back to NurturHer. Referrals from NurturHer clients will now appear in DoulaShield automatically.
+
+**Agreements hub:** A dedicated **Agreements** page (accessible from the main navigation) lists all clients along with their agreement status and direct links to each client's Agreement tab.
+
+### How It Works
+
+When a mother selects you in NurturHer, DoulaShield receives a referral containing her name, contact information, stage of pregnancy, requested services, and consent. A client record is created with a **DS-C-XXXXXXXX** client ID and the referral appears in your client list.
+
+### Medicaid Card and MA 589 Uploads
+
+NurturHer can prompt the client to photograph her Medicaid card and MA 589 physician certification form before she arrives. These files are stored securely in the client's record and reduce your intake paperwork.
+
+### Agreement Summary Visible to NurturHer
+
+Once you generate and sign a service agreement for a NurturHer referral, NurturHer can read a summary of the agreement status and key terms (covered services, postpartum visit count, client cost) so the care coordinator stays informed.
+
