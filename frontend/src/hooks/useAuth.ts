@@ -30,7 +30,8 @@ export function useAuth() {
         })
         .catch(() => {
           logout()
-          router.push('/login')
+          const returnTo = window.location.pathname + window.location.search
+          router.push(`/login?returnTo=${encodeURIComponent(returnTo)}`)
         })
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps

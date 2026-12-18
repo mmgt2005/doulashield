@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -19,6 +19,7 @@ type FormData = z.infer<typeof schema>
 
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { setUser } = useAuthStore()
   const [mfaRequired, setMfaRequired] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -51,7 +52,8 @@ export default function LoginPage() {
         { headers: { Authorization: `Bearer ${token}` } }
       )
       setUser(meRes.data, token)
-      router.push('/dashboard')
+      const returnTo = searchParams.get('returnTo')
+      router.push(returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/dashboard')
     } catch {
       setError('Invalid email or password.')
     } finally {
