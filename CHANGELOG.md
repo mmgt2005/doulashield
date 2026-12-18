@@ -12,6 +12,13 @@ Semver guide — **patch** (1.0.x): bug fixes, infra; **minor** (1.x.0): new fea
 
 ---
 
+## [1.75.28] — 2026-12-18
+
+### Fixed
+- **OAuth login redirect**: When an unauthenticated doula was sent to `/oauth/authorize` (e.g. from NurturHer), logging in now returns her to the original consent screen with all OAuth parameters intact, instead of redirecting to the dashboard. The auth guard encodes the full current URL as a `returnTo` query parameter; the login page reads it after sign-in and validates it is a safe relative path before redirecting.
+
+---
+
 ## [1.75.27] — 2026-12-05
 
 ### Fixed
